@@ -1,0 +1,2786 @@
+# RideHub API - basically the plan for our whole backend.
+openapi: 3.0.3
+info:
+  title: RideHub API
+  version: 1.0.0
+  description: |
+    Backend API design for the RideHub full-stack application.
+
+    Two account roles: **rider** (a person) and **shop** (a motorcycle repair business).
+    Mechanics are staff entries that a shop account adds to its profile; they do not log in.
+
+    Units: all mileage and distance values are in kilometres (km).
+# just local for now, FastAPI runs on port 8000 by default
+servers:
+  - url: http://localhost:8000
+    description: Local FastAPI server
+
+# tags = the groups you see in Swagger, pretty much one per page/feature
+tags:
+  - name: Authentication
+  - name: Users
+  - name: Riders
+  - name: Motorcycles
+  - name: Community
+  - name: Rides & Groups
+  - name: Riding Journal
+  - name: Maintenance
+  - name: Mechanic Shops
+  - name: Appointments
+  - name: Marketplace
+  - name: Messages
+
+paths:
+  # login / signup stuff
+  # register makes the account, login gives back a JWT token.
+  # anything with bearerAuth after this needs that token sent along.
+  # riders send display_name, shops send business_name + location (role picks which one)
+  /api/auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register a Rider or Shop account
+      security: []
+      description: |
+        Creates the User and, in the same step, the matching profile:
+        a RiderProfile for `role: rider`, or a MechanicShop for `role: shop`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/auth/login:
+    post:
+      tags: [Authentication]
+      summary: Authenticate an existing user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Log out the current user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # your own account settings - see it, change email/password, or delete it
+  /api/users/me:
+    get:
+      tags: [Users]
+      summary: Retrieve the logged-in user's account
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      tags: [Users]
+      summary: Update the logged-in user's email or password
+      description: current_password is required to change either the email or the password.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      responses:
+        '200':
+          description: Account updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Users]
+      summary: Delete the logged-in user's account
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # rider profiles. /me is your own, /{id} is when you look at someone else's.
+  # FastAPI: declare /me before /{id}, otherwise "me" gets parsed as an id (422)
+  /api/riders/me:
+    get:
+      tags: [Riders]
+      summary: Retrieve the current Rider profile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Rider profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiderProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags: [Riders]
+      summary: Update the current Rider profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiderProfileUpdate'
+      responses:
+        '200':
+          description: Rider profile updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiderProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/riders/{id}:
+    get:
+      tags: [Riders]
+      summary: Retrieve a public Rider profile
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Public Rider profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiderProfile'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # the garage - riders add their bikes here.
+  # shop accounts don't have a garage, so they'd just get a 403.
+  # someone else's bike is also a 403
+  /api/motorcycles:
+    get:
+      tags: [Motorcycles]
+      summary: Retrieve the current Rider's motorcycles
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Motorcycle list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Motorcycle'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Motorcycles]
+      summary: Add a motorcycle
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MotorcycleCreate'
+      responses:
+        '201':
+          description: Motorcycle created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Motorcycle'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/motorcycles/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [Motorcycles]
+      summary: Retrieve one motorcycle
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Motorcycle details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Motorcycle'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Motorcycles]
+      summary: Update a motorcycle
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MotorcycleUpdate'
+      responses:
+        '200':
+          description: Motorcycle updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Motorcycle'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Motorcycles]
+      summary: Delete a motorcycle
+      description: |
+        Also removes the bike's maintenance history, reminders, ride logs and past
+        appointments. 409 while it has pending or confirmed appointments.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  # community feed. anyone can scroll posts,
+  # but you have to be logged in to post, comment or react.
+  # riders AND shops can post. each post/comment comes back with a small
+  # "author" card so the feed can show names without extra requests
+  /api/posts:
+    get:
+      tags: [Community]
+      summary: Retrieve community-feed posts
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/PageQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [newest, popular]
+            default: newest
+      responses:
+        '200':
+          description: Post list
+          headers:
+            X-Total-Count:
+              $ref: '#/components/headers/XTotalCount'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Post'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      tags: [Community]
+      summary: Create a post
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostCreate'
+      responses:
+        '201':
+          description: Post created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/posts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [Community]
+      summary: Retrieve one post
+      security: []
+      responses:
+        '200':
+          description: Post details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Community]
+      summary: Update the current user's post
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostUpdate'
+      responses:
+        '200':
+          description: Post updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Community]
+      summary: Delete the current user's post
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/posts/{id}/comments:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [Community]
+      summary: Retrieve comments on a post
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/PageQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+      responses:
+        '200':
+          description: Comment list
+          headers:
+            X-Total-Count:
+              $ref: '#/components/headers/XTotalCount'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Comment'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      tags: [Community]
+      summary: Add a comment
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentCreate'
+      responses:
+        '201':
+          description: Comment created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  # one reaction per user per post (unique post_id + user_id), posting again replaces it
+  /api/posts/{id}/reactions:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    post:
+      tags: [Community]
+      summary: Add or replace the current user's reaction
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReactionCreate'
+      responses:
+        '200':
+          description: Reaction saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reaction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Community]
+      summary: Remove the current user's reaction
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # group rides and groups (riders only, shops get a 403 on create/join).
+  # rides = events other riders can join, groups = little communities.
+  # if you try to join something twice, or the ride is already full, you get a 409
+  /api/rides:
+    get:
+      tags: [Rides & Groups]
+      summary: Browse upcoming motorcycle ride events
+      security: []
+      parameters:
+        - name: location
+          in: query
+          schema: {type: string}
+        - name: date
+          in: query
+          schema: {type: string, format: date}
+        - $ref: '#/components/parameters/PageQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+      responses:
+        '200':
+          description: Ride-event list
+          headers:
+            X-Total-Count:
+              $ref: '#/components/headers/XTotalCount'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RideEvent'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      tags: [Rides & Groups]
+      summary: Create a motorcycle ride event
+      description: 400 if start_time is in the past.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RideEventCreate'
+      responses:
+        '201':
+          description: Ride event created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RideEvent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/rides/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [Rides & Groups]
+      summary: Retrieve one ride event
+      security: []
+      responses:
+        '200':
+          description: Ride-event details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RideEvent'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Rides & Groups]
+      summary: Update a ride event created by the current Rider
+      description: 400 if start_time is in the past or max_riders is below the current participant count.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RideEventUpdate'
+      responses:
+        '200':
+          description: Ride event updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RideEvent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Rides & Groups]
+      summary: Delete a ride event created by the current Rider
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/rides/{id}/join:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    post:
+      tags: [Rides & Groups]
+      summary: Join a ride event
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Participation confirmed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RideParticipant'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [Rides & Groups]
+      summary: Leave a ride event
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/groups:
+    get:
+      tags: [Rides & Groups]
+      summary: Browse motorcycle groups
+      security: []
+      parameters:
+        - name: search
+          in: query
+          schema: {type: string}
+        - name: location
+          in: query
+          schema: {type: string}
+        - $ref: '#/components/parameters/PageQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+      responses:
+        '200':
+          description: Group list
+          headers:
+            X-Total-Count:
+              $ref: '#/components/headers/XTotalCount'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Group'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      tags: [Rides & Groups]
+      summary: Create a motorcycle group
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupCreate'
+      responses:
+        '201':
+          description: Group created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/groups/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [Rides & Groups]
+      summary: Retrieve one motorcycle group
+      security: []
+      responses:
+        '200':
+          description: Group details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Rides & Groups]
+      summary: Update a group owned by the current Rider
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupUpdate'
+      responses:
+        '200':
+          description: Group updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Rides & Groups]
+      summary: Delete a group owned by the current Rider
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/groups/{id}/join:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    post:
+      tags: [Rides & Groups]
+      summary: Join a motorcycle group
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Membership confirmed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupMember'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [Rides & Groups]
+      summary: Leave a motorcycle group
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # riding journal - your own private log of rides you've done.
+  # not the same thing as /api/rides above, those are public events
+  /api/ride-logs:
+    get:
+      tags: [Riding Journal]
+      summary: Retrieve the current Rider's journal entries
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: motorcycle_id
+          in: query
+          schema:
+            type: integer
+        - $ref: '#/components/parameters/PageQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+      responses:
+        '200':
+          description: Ride-log list
+          headers:
+            X-Total-Count:
+              $ref: '#/components/headers/XTotalCount'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RideLog'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      tags: [Riding Journal]
+      summary: Create a ride-log entry
+      description: 400 if ride_date is in the future. 403 if the motorcycle is not the Rider's.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RideLogCreate'
+      responses:
+        '201':
+          description: Ride-log entry created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RideLog'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/ride-logs/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [Riding Journal]
+      summary: Retrieve one ride-log entry
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Ride-log details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RideLog'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Riding Journal]
+      summary: Update a ride-log entry
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RideLogUpdate'
+      responses:
+        '200':
+          description: Ride-log entry updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RideLog'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Riding Journal]
+      summary: Delete a ride-log entry
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # maintenance history for each bike, plus reminders
+  # (like "oil change at 10,000 km").
+  # records also get created automatically when a shop marks an appointment completed
+  /api/motorcycles/{id}/maintenance:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [Maintenance]
+      summary: Retrieve a motorcycle's maintenance records
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Maintenance-record list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MaintenanceRecord'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Maintenance]
+      summary: Add a maintenance record
+      description: 400 if service_date is in the future (records are for work already done).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintenanceRecordCreate'
+      responses:
+        '201':
+          description: Maintenance record created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceRecord'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/maintenance/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [Maintenance]
+      summary: Retrieve one maintenance record
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Maintenance-record details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceRecord'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Maintenance]
+      summary: Update a maintenance record
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintenanceRecordUpdate'
+      responses:
+        '200':
+          description: Maintenance record updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceRecord'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Maintenance]
+      summary: Delete a maintenance record
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/reminders:
+    get:
+      tags: [Maintenance]
+      summary: Retrieve the current Rider's maintenance reminders
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: motorcycle_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Reminder list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MaintenanceReminder'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Maintenance]
+      summary: Create a maintenance reminder
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintenanceReminderCreate'
+      responses:
+        '201':
+          description: Reminder created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceReminder'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/reminders/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    put:
+      tags: [Maintenance]
+      summary: Update or complete a maintenance reminder
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintenanceReminderUpdate'
+      responses:
+        '200':
+          description: Reminder updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceReminder'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Maintenance]
+      summary: Delete a maintenance reminder
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # find a mechanic. a shop is its own account (role = shop), made at signup.
+  # mechanics are just staff entries the shop adds - they don't log in.
+  # the {id} in /api/shops/{id}/... is the shop's id.
+  # the /me ones are for the logged-in shop account editing its own stuff (403 for riders).
+  # FastAPI: declare every /api/shops/me... route before /api/shops/{id}...
+  /api/shops:
+    get:
+      tags: [Mechanic Shops]
+      summary: Search and filter mechanic shops
+      security: []
+      parameters:
+        - name: location
+          in: query
+          schema: {type: string}
+        - name: service
+          in: query
+          description: Matches service names offered by the shop.
+          schema: {type: string}
+        - name: rating
+          in: query
+          description: Minimum average rating.
+          schema: {type: number, minimum: 1, maximum: 5}
+        - name: date
+          in: query
+          description: Only shops with an open slot on this date.
+          schema: {type: string, format: date}
+        - $ref: '#/components/parameters/PageQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+      responses:
+        '200':
+          description: Matching mechanic shops
+          headers:
+            X-Total-Count:
+              $ref: '#/components/headers/XTotalCount'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MechanicShop'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/shops/me:
+    get:
+      tags: [Mechanic Shops]
+      summary: Retrieve the logged-in Shop account's shop profile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Own shop profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MechanicShop'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags: [Mechanic Shops]
+      summary: Update the logged-in Shop account's shop profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MechanicShopUpdate'
+      responses:
+        '200':
+          description: Shop profile updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MechanicShop'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  # shop adds / edits / removes its mechanics (staff list on the Shop Profile page)
+  /api/shops/me/mechanics:
+    post:
+      tags: [Mechanic Shops]
+      summary: Add a mechanic to the logged-in Shop's staff
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MechanicProfileCreate'
+      responses:
+        '201':
+          description: Mechanic added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MechanicProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/shops/me/mechanics/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    put:
+      tags: [Mechanic Shops]
+      summary: Update one of the logged-in Shop's mechanics
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MechanicProfileUpdate'
+      responses:
+        '200':
+          description: Mechanic updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MechanicProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Mechanic Shops]
+      summary: Remove a mechanic from the logged-in Shop's staff
+      description: Past appointments keep their history; mechanic_id on them is set to null.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # shop adds / edits / removes its services (Services & Availability page)
+  /api/shops/me/services:
+    post:
+      tags: [Mechanic Shops]
+      summary: Add a service offered by the logged-in Shop
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MechanicServiceCreate'
+      responses:
+        '201':
+          description: Service created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MechanicService'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/shops/me/services/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    put:
+      tags: [Mechanic Shops]
+      summary: Update a service offered by the logged-in Shop
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MechanicServiceUpdate'
+      responses:
+        '200':
+          description: Service updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MechanicService'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Mechanic Shops]
+      summary: Delete a service offered by the logged-in Shop
+      description: 409 if any appointment uses this service (edit it instead).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  # replaces only the shop's OPEN future slots. slots that already have an
+  # appointment on them are kept, so appointments never lose their slot
+  /api/shops/me/availability:
+    put:
+      tags: [Mechanic Shops]
+      summary: Replace the logged-in Shop's open availability slots
+      description: |
+        Deletes the shop's open (unbooked) future slots and creates the ones in the body.
+        Booked slots are kept. 400 if any end_time is not after its start_time, or slots overlap.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/AvailabilitySlotCreate'
+      responses:
+        '200':
+          description: Updated availability slots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AvailabilitySlot'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/shops/{id}:
+    get:
+      tags: [Mechanic Shops]
+      summary: Retrieve a mechanic shop profile
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Mechanic shop details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MechanicShop'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/shops/{id}/mechanics:
+    get:
+      tags: [Mechanic Shops]
+      summary: Retrieve a shop's mechanics
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Mechanic list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MechanicProfile'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/shops/{id}/services:
+    get:
+      tags: [Mechanic Shops]
+      summary: Retrieve a mechanic shop's services
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Service list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MechanicService'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # open time slots - riders pick one of these when they book
+  /api/shops/{id}/availability:
+    get:
+      tags: [Mechanic Shops]
+      summary: Retrieve available appointment slots
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+        - name: date
+          in: query
+          schema: {type: string, format: date}
+      responses:
+        '200':
+          description: Available time slots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AvailabilitySlot'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # you can only review after your own completed appointment, one review per appointment
+  /api/shops/{id}/reviews:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [Mechanic Shops]
+      summary: Retrieve reviews for a mechanic shop
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/PageQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+      responses:
+        '200':
+          description: Review list
+          headers:
+            X-Total-Count:
+              $ref: '#/components/headers/XTotalCount'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Review'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      tags: [Mechanic Shops]
+      summary: Review a mechanic shop after a completed appointment
+      description: |
+        Riders only. 403 if the appointment is not the Rider's or not at this shop.
+        400 if the appointment is not completed yet. 409 if it was already reviewed.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewCreate'
+      responses:
+        '201':
+          description: Review created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  # booking flow: rider requests -> shop confirms or declines -> later marks it completed.
+  # either side can cancel with DELETE while it's pending or confirmed.
+  # both roles use the same /me endpoint, the status filter splits it into the different pages.
+  # responses come with small rider / shop / motorcycle / service / mechanic cards
+  /api/appointments:
+    post:
+      tags: [Appointments]
+      summary: Request a mechanic appointment
+      description: |
+        Riders only. The service and slot must belong to shop_id (400 otherwise) and the
+        motorcycle must be the Rider's (403 otherwise). 409 if the slot is already taken.
+        The server copies the slot's start into date and time and marks the slot unavailable.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppointmentCreate'
+      responses:
+        '201':
+          description: Appointment request created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  # FastAPI: declare /appointments/me before /appointments/{id}
+  /api/appointments/me:
+    get:
+      tags: [Appointments]
+      summary: Retrieve appointments for the current Rider or Shop
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/AppointmentStatus'
+        - $ref: '#/components/parameters/PageQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+      responses:
+        '200':
+          description: Appointment list
+          headers:
+            X-Total-Count:
+              $ref: '#/components/headers/XTotalCount'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Appointment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/appointments/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [Appointments]
+      summary: Retrieve appointment details
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Appointment details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Appointments]
+      summary: Cancel an appointment
+      description: |
+        The Rider who booked it or the Shop can cancel while it is pending or confirmed.
+        The record is kept with status cancelled and the slot opens again.
+        409 if it is already declined, completed, or cancelled.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Appointment cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/appointments/{id}/status:
+    put:
+      tags: [Appointments]
+      summary: Confirm, decline, or complete an appointment
+      description: |
+        Shop only. Allowed changes: pending -> confirmed, pending -> declined,
+        confirmed -> completed. Anything else is a 409. Cancelling uses DELETE instead.
+
+        - mechanic_id assigns one of the shop's mechanics (400 if not on this shop's staff).
+        - declined: the slot opens again.
+        - completed: the server creates a MaintenanceRecord for the motorcycle linked by
+          appointment_id (service name, appointment date, final_mileage, final_cost,
+          completion_notes) and raises the motorcycle's mileage to final_mileage if higher.
+        - completion fields are only accepted with status completed (400 otherwise).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppointmentStatusUpdate'
+      responses:
+        '200':
+          description: Appointment status updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  # marketplace. seller=me gets your own listings (that's the My Listings page).
+  # riders and shops can both sell
+  /api/marketplace:
+    get:
+      tags: [Marketplace]
+      summary: Browse and filter marketplace listings
+      description: 400 if min_price is greater than max_price. Public; a token is only needed for seller=me.
+      # {} = token optional
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          schema: {type: string}
+        - name: category
+          in: query
+          schema: {type: string}
+        - name: condition
+          in: query
+          schema:
+            $ref: '#/components/schemas/ListingCondition'
+        - name: min_price
+          in: query
+          schema: {type: number, minimum: 0}
+        - name: max_price
+          in: query
+          schema: {type: number, minimum: 0}
+        - name: seller
+          in: query
+          description: A seller's user id, or "me" for the current user's listings (needs a token).
+          schema: {type: string}
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [newest, price_asc, price_desc]
+            default: newest
+        - $ref: '#/components/parameters/PageQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+      responses:
+        '200':
+          description: Marketplace listing list
+          headers:
+            X-Total-Count:
+              $ref: '#/components/headers/XTotalCount'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MarketplaceListing'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      tags: [Marketplace]
+      summary: Create a marketplace listing
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarketplaceListingCreate'
+      responses:
+        '201':
+          description: Listing created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketplaceListing'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  # saved listings for the Saved Items page.
+  # note for when we code it: this route has to go before /marketplace/{id}
+  # in FastAPI, otherwise it reads "saved" as an id
+  /api/marketplace/saved:
+    get:
+      tags: [Marketplace]
+      summary: Retrieve the current user's saved listings
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Saved listing list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MarketplaceListing'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/marketplace/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [Marketplace]
+      summary: Retrieve one marketplace listing
+      security: []
+      responses:
+        '200':
+          description: Listing details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketplaceListing'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Marketplace]
+      summary: Update the current user's listing
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarketplaceListingUpdate'
+      responses:
+        '200':
+          description: Listing updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketplaceListing'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Marketplace]
+      summary: Delete the current user's listing
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/marketplace/{id}/save:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    post:
+      tags: [Marketplace]
+      summary: Save a marketplace listing
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Listing saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedListing'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [Marketplace]
+      summary: Remove a saved marketplace listing
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # messages between any two users (rider <-> rider, rider <-> shop, buyer <-> seller).
+  # listing_id only gets filled in if the message is about a listing.
+  # to message a shop, use the shop's user_id from MechanicShop
+  /api/messages:
+    get:
+      tags: [Messages]
+      summary: Retrieve messages for the current user
+      description: |
+        Without other_user_id: all of the user's messages, newest first (the inbox).
+        With other_user_id: the conversation with that user.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: other_user_id
+          in: query
+          schema: {type: integer}
+        - $ref: '#/components/parameters/PageQuery'
+        - $ref: '#/components/parameters/LimitQuery'
+      responses:
+        '200':
+          description: Message list
+          headers:
+            X-Total-Count:
+              $ref: '#/components/headers/XTotalCount'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      tags: [Messages]
+      summary: Send a message to another user
+      description: 400 if recipient_id is the sender's own id.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageCreate'
+      responses:
+        '201':
+          description: Message created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  # frontend calls this when a conversation is opened
+  /api/messages/read:
+    put:
+      tags: [Messages]
+      summary: Mark a conversation as read
+      description: Sets is_read = true on every message from other_user_id to the current user.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageReadRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+# everything below is reusable pieces - the endpoints above point here with $ref
+components:
+  # the JWT login token, sent as "Authorization: Bearer <token>"
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  # shared params so we don't have to repeat id / page / limit everywhere
+  parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    PageQuery:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    LimitQuery:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+  # paginated lists stay plain arrays; the total goes in this header so the UI can show page counts
+  headers:
+    XTotalCount:
+      description: Total number of matching items across all pages.
+      schema:
+        type: integer
+        minimum: 0
+
+  # shared responses. every error looks the same: { "detail": "..." }.
+  # FastAPI already does this for HTTPException. its default 422 sends detail as a LIST,
+  # so we add a RequestValidationError handler that joins the messages into one string.
+  # 422 = body/query doesn't match the schema, 400 = well-formed but breaks a business rule
+  responses:
+    Success:
+      description: Operation successful
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SuccessResponse'
+    BadRequest:
+      description: The request is well-formed but breaks a business rule
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Missing or invalid authentication
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: The authenticated user's role or ownership does not allow this action
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Requested resource was not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Request conflicts with existing data or state
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ValidationError:
+      description: Request data failed schema validation
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  # the data models. the *Create / *Update ones are what the frontend sends,
+  # the plain ones are what the backend sends back
+  schemas:
+    # fixed choice lists
+    Role:
+      type: string
+      enum: [rider, shop]
+    AppointmentStatus:
+      type: string
+      enum: [pending, confirmed, declined, completed, cancelled]
+    AppointmentStatusChange:
+      type: string
+      description: Statuses a shop can set through PUT /status. cancelled is done with DELETE.
+      enum: [confirmed, declined, completed]
+    PricingType:
+      type: string
+      enum: [fixed, starting_at, hourly]
+    ListingCondition:
+      type: string
+      enum: [new, like_new, good, fair]
+    ListingStatus:
+      type: string
+      enum: [active, sold]
+
+    ErrorResponse:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          type: string
+          example: Requested resource was not found.
+    SuccessResponse:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+          example: true
+
+    # small "cards" embedded in responses so the frontend doesn't need extra requests.
+    # they're joined from other tables when the response is built, not stored
+    UserSummary:
+      type: object
+      description: Author / seller / message-party card for any user.
+      required: [id, role, display_name]
+      properties:
+        id: {type: integer, description: 'User id'}
+        role: {$ref: '#/components/schemas/Role'}
+        display_name: {type: string, description: 'Rider display_name, or the shop''s business_name'}
+        avatar_url: {type: string, format: uri, nullable: true, description: 'Rider profile_picture or shop image_url'}
+        profile_id:
+          type: integer
+          description: RiderProfile id for riders (GET /api/riders/{id}), MechanicShop id for shops (GET /api/shops/{id})
+    RiderSummary:
+      type: object
+      required: [id, user_id, display_name]
+      properties:
+        id: {type: integer, description: 'RiderProfile id'}
+        user_id: {type: integer}
+        display_name: {type: string}
+        profile_picture: {type: string, format: uri, nullable: true}
+    ShopSummary:
+      type: object
+      required: [id, user_id, business_name, location]
+      properties:
+        id: {type: integer, description: 'MechanicShop id'}
+        user_id: {type: integer, description: 'The shop account''s user id (use as recipient_id to message the shop)'}
+        business_name: {type: string}
+        location: {type: string}
+    MotorcycleSummary:
+      type: object
+      required: [id, make, model, year]
+      properties:
+        id: {type: integer}
+        make: {type: string}
+        model: {type: string}
+        year: {type: integer}
+    ServiceSummary:
+      type: object
+      required: [id, name, pricing_type]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        price: {type: number, format: double, nullable: true}
+        pricing_type: {$ref: '#/components/schemas/PricingType'}
+    MechanicSummary:
+      type: object
+      required: [id, display_name]
+      properties:
+        id: {type: integer, description: 'MechanicProfile id'}
+        display_name: {type: string}
+
+    # accounts - one role per account, and the password never comes back in a response.
+    # signup also creates the profile: RiderProfile for riders, MechanicShop for shops
+    RegisterRequest:
+      oneOf:
+        - $ref: '#/components/schemas/RiderRegisterRequest'
+        - $ref: '#/components/schemas/ShopRegisterRequest'
+      discriminator:
+        propertyName: role
+        mapping:
+          rider: '#/components/schemas/RiderRegisterRequest'
+          shop: '#/components/schemas/ShopRegisterRequest'
+    RiderRegisterRequest:
+      type: object
+      required: [email, password, role, display_name]
+      properties:
+        email: {type: string, format: email}
+        password: {type: string, format: password, minLength: 8}
+        role: {type: string, enum: [rider]}
+        display_name: {type: string, minLength: 1}
+    ShopRegisterRequest:
+      type: object
+      required: [email, password, role, business_name, location]
+      properties:
+        email: {type: string, format: email}
+        password: {type: string, format: password, minLength: 8}
+        role: {type: string, enum: [shop]}
+        business_name: {type: string, minLength: 1}
+        location: {type: string, minLength: 1}
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: {type: string, format: email}
+        password: {type: string, format: password}
+    TokenResponse:
+      type: object
+      required: [access_token, token_type, user]
+      properties:
+        access_token: {type: string}
+        token_type: {type: string, example: bearer}
+        user: {$ref: '#/components/schemas/User'}
+    User:
+      type: object
+      required: [id, email, role, created_at]
+      properties:
+        id: {type: integer}
+        email: {type: string, format: email}
+        role: {$ref: '#/components/schemas/Role'}
+        created_at: {type: string, format: date-time}
+    UserUpdate:
+      type: object
+      minProperties: 1
+      description: current_password is required whenever email or new_password is sent (400 if wrong).
+      properties:
+        email: {type: string, format: email}
+        current_password: {type: string, format: password}
+        new_password: {type: string, format: password, minLength: 8}
+
+    # rider profile + bikes
+    RiderProfile:
+      type: object
+      required: [id, user_id, display_name]
+      properties:
+        id: {type: integer}
+        user_id: {type: integer}
+        display_name: {type: string}
+        bio: {type: string, nullable: true}
+        location: {type: string, nullable: true}
+        profile_picture: {type: string, format: uri, nullable: true}
+        riding_experience: {type: string, nullable: true}
+    RiderProfileUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        display_name: {type: string, minLength: 1}
+        bio: {type: string, nullable: true}
+        location: {type: string, nullable: true}
+        profile_picture: {type: string, format: uri, nullable: true}
+        riding_experience: {type: string, nullable: true}
+
+    Motorcycle:
+      type: object
+      required: [id, rider_id, make, model, year, mileage]
+      properties:
+        id: {type: integer}
+        rider_id: {type: integer}
+        make: {type: string}
+        model: {type: string}
+        year: {type: integer, minimum: 1885}
+        mileage: {type: integer, minimum: 0, description: 'Odometer reading in km'}
+        image_url: {type: string, format: uri, nullable: true}
+    MotorcycleCreate:
+      type: object
+      required: [make, model, year]
+      properties:
+        make: {type: string}
+        model: {type: string}
+        year: {type: integer, minimum: 1885}
+        mileage: {type: integer, minimum: 0, default: 0, description: 'Odometer reading in km'}
+        image_url: {type: string, format: uri, nullable: true}
+    MotorcycleUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        make: {type: string}
+        model: {type: string}
+        year: {type: integer, minimum: 1885}
+        mileage: {type: integer, minimum: 0, description: 'Odometer reading in km'}
+        image_url: {type: string, format: uri, nullable: true}
+
+    # community feed
+    Post:
+      type: object
+      required: [id, user_id, author, content, created_at]
+      properties:
+        id: {type: integer}
+        user_id: {type: integer}
+        author: {$ref: '#/components/schemas/UserSummary'}
+        content: {type: string}
+        image_url: {type: string, format: uri, nullable: true}
+        created_at: {type: string, format: date-time}
+        comment_count: {type: integer, minimum: 0, readOnly: true}
+        reaction_count: {type: integer, minimum: 0, readOnly: true}
+    PostCreate:
+      type: object
+      required: [content]
+      properties:
+        content: {type: string, minLength: 1}
+        image_url: {type: string, format: uri, nullable: true}
+    PostUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        content: {type: string, minLength: 1}
+        image_url: {type: string, format: uri, nullable: true}
+    Comment:
+      type: object
+      required: [id, post_id, user_id, author, content, created_at]
+      properties:
+        id: {type: integer}
+        post_id: {type: integer}
+        user_id: {type: integer}
+        author: {$ref: '#/components/schemas/UserSummary'}
+        content: {type: string}
+        created_at: {type: string, format: date-time}
+    CommentCreate:
+      type: object
+      required: [content]
+      properties:
+        content: {type: string, minLength: 1}
+    Reaction:
+      type: object
+      required: [id, post_id, user_id, reaction_type, created_at]
+      properties:
+        id: {type: integer}
+        post_id: {type: integer}
+        user_id: {type: integer}
+        reaction_type: {type: string, example: like}
+        created_at: {type: string, format: date-time}
+    ReactionCreate:
+      type: object
+      required: [reaction_type]
+      properties:
+        reaction_type: {type: string, example: like}
+
+    # group rides and groups
+    RideEvent:
+      type: object
+      required: [id, organizer_id, title, location, start_time, created_at]
+      properties:
+        id: {type: integer}
+        organizer_id: {type: integer}
+        title: {type: string}
+        description: {type: string, nullable: true}
+        location: {type: string}
+        start_time: {type: string, format: date-time}
+        max_riders: {type: integer, minimum: 2, nullable: true}
+        participant_count: {type: integer, minimum: 0, readOnly: true}
+        created_at: {type: string, format: date-time}
+    RideEventCreate:
+      type: object
+      required: [title, location, start_time]
+      properties:
+        title: {type: string}
+        description: {type: string, nullable: true}
+        location: {type: string}
+        start_time: {type: string, format: date-time}
+        max_riders: {type: integer, minimum: 2, nullable: true}
+    RideEventUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        title: {type: string}
+        description: {type: string, nullable: true}
+        location: {type: string}
+        start_time: {type: string, format: date-time}
+        max_riders: {type: integer, minimum: 2, nullable: true}
+    RideParticipant:
+      type: object
+      required: [id, ride_id, rider_id, joined_at]
+      properties:
+        id: {type: integer}
+        ride_id: {type: integer}
+        rider_id: {type: integer}
+        joined_at: {type: string, format: date-time}
+    Group:
+      type: object
+      required: [id, owner_id, name, created_at]
+      properties:
+        id: {type: integer}
+        owner_id: {type: integer}
+        name: {type: string}
+        description: {type: string, nullable: true}
+        location: {type: string, nullable: true}
+        member_count: {type: integer, minimum: 0, readOnly: true}
+        created_at: {type: string, format: date-time}
+    GroupCreate:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string}
+        description: {type: string, nullable: true}
+        location: {type: string, nullable: true}
+    GroupUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name: {type: string}
+        description: {type: string, nullable: true}
+        location: {type: string, nullable: true}
+    GroupMember:
+      type: object
+      required: [id, group_id, rider_id, joined_at]
+      properties:
+        id: {type: integer}
+        group_id: {type: integer}
+        rider_id: {type: integer}
+        joined_at: {type: string, format: date-time}
+
+    # riding journal (private), separate from the public RideEvent
+    RideLog:
+      type: object
+      required: [id, rider_id, motorcycle_id, title, ride_date, distance]
+      properties:
+        id: {type: integer}
+        rider_id: {type: integer}
+        motorcycle_id: {type: integer}
+        title: {type: string}
+        ride_date: {type: string, format: date}
+        distance: {type: number, minimum: 0, description: 'Distance ridden in km'}
+        notes: {type: string, nullable: true}
+    RideLogCreate:
+      type: object
+      required: [motorcycle_id, title, ride_date, distance]
+      properties:
+        motorcycle_id: {type: integer}
+        title: {type: string}
+        ride_date: {type: string, format: date}
+        distance: {type: number, minimum: 0, description: 'Distance ridden in km'}
+        notes: {type: string, nullable: true}
+    RideLogUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        motorcycle_id: {type: integer}
+        title: {type: string}
+        ride_date: {type: string, format: date}
+        distance: {type: number, minimum: 0, description: 'Distance ridden in km'}
+        notes: {type: string, nullable: true}
+
+    # maintenance history and reminders
+    MaintenanceRecord:
+      type: object
+      required: [id, motorcycle_id, service_type, service_date]
+      properties:
+        id: {type: integer}
+        motorcycle_id: {type: integer}
+        appointment_id:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: Set by the server when the record comes from a completed appointment
+        service_type: {type: string}
+        service_date: {type: string, format: date}
+        mileage: {type: integer, minimum: 0, nullable: true, description: 'Odometer reading in km'}
+        cost: {type: number, format: double, minimum: 0, nullable: true}
+        notes: {type: string, nullable: true}
+    MaintenanceRecordCreate:
+      type: object
+      required: [service_type, service_date]
+      properties:
+        service_type: {type: string}
+        service_date: {type: string, format: date}
+        mileage: {type: integer, minimum: 0, nullable: true, description: 'Odometer reading in km'}
+        cost: {type: number, format: double, minimum: 0, nullable: true}
+        notes: {type: string, nullable: true}
+    MaintenanceRecordUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        service_type: {type: string}
+        service_date: {type: string, format: date}
+        mileage: {type: integer, minimum: 0, nullable: true, description: 'Odometer reading in km'}
+        cost: {type: number, format: double, minimum: 0, nullable: true}
+        notes: {type: string, nullable: true}
+    MaintenanceReminder:
+      type: object
+      required: [id, motorcycle_id, title, completed]
+      properties:
+        id: {type: integer}
+        motorcycle_id: {type: integer}
+        title: {type: string}
+        due_date: {type: string, format: date, nullable: true}
+        due_mileage: {type: integer, minimum: 0, nullable: true, description: 'Odometer reading in km'}
+        completed: {type: boolean}
+    # anyOf = at least one of due_date / due_mileage has to be there
+    MaintenanceReminderCreate:
+      type: object
+      required: [motorcycle_id, title]
+      description: At least one of due_date or due_mileage must be supplied.
+      anyOf:
+        - required: [due_date]
+        - required: [due_mileage]
+      properties:
+        motorcycle_id: {type: integer}
+        title: {type: string}
+        due_date: {type: string, format: date}
+        due_mileage: {type: integer, minimum: 0, description: 'Odometer reading in km'}
+    MaintenanceReminderUpdate:
+      type: object
+      minProperties: 1
+      description: The reminder must still have a due_date or due_mileage after the update.
+      properties:
+        title: {type: string}
+        due_date: {type: string, format: date, nullable: true}
+        due_mileage: {type: integer, minimum: 0, nullable: true, description: 'Odometer reading in km'}
+        completed: {type: boolean}
+
+    # mechanic shop side - shop info, its mechanics, services, open slots
+    MechanicShop:
+      type: object
+      required: [id, user_id, business_name, location, is_verified]
+      properties:
+        id: {type: integer}
+        user_id: {type: integer, description: 'The shop account''s user id (use as recipient_id to message the shop)'}
+        business_name: {type: string}
+        description: {type: string, nullable: true}
+        location: {type: string}
+        phone: {type: string, nullable: true}
+        business_hours: {type: string, nullable: true, example: 'Mon-Fri 09:00-18:00'}
+        supported_brands: {type: string, nullable: true, example: 'Honda, Yamaha, Kawasaki'}
+        is_verified: {type: boolean, readOnly: true, description: 'Set manually by the RideHub team'}
+        image_url: {type: string, format: uri, nullable: true}
+        average_rating: {type: number, minimum: 0, maximum: 5, readOnly: true, description: 'Computed from reviews'}
+        review_count: {type: integer, minimum: 0, readOnly: true, description: 'Computed from reviews'}
+    MechanicShopUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        business_name: {type: string, minLength: 1}
+        description: {type: string, nullable: true}
+        location: {type: string, minLength: 1}
+        phone: {type: string, nullable: true}
+        business_hours: {type: string, nullable: true}
+        supported_brands: {type: string, nullable: true}
+        image_url: {type: string, format: uri, nullable: true}
+    # a mechanic = staff entry on a shop. no login, no user_id
+    MechanicProfile:
+      type: object
+      required: [id, shop_id, display_name]
+      properties:
+        id: {type: integer}
+        shop_id: {type: integer}
+        display_name: {type: string}
+        years_experience: {type: integer, minimum: 0, nullable: true}
+        bio: {type: string, nullable: true}
+    MechanicProfileCreate:
+      type: object
+      required: [display_name]
+      properties:
+        display_name: {type: string, minLength: 1}
+        years_experience: {type: integer, minimum: 0, nullable: true}
+        bio: {type: string, nullable: true}
+    MechanicProfileUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        display_name: {type: string, minLength: 1}
+        years_experience: {type: integer, minimum: 0, nullable: true}
+        bio: {type: string, nullable: true}
+    MechanicService:
+      type: object
+      required: [id, shop_id, name, pricing_type]
+      properties:
+        id: {type: integer}
+        shop_id: {type: integer}
+        name: {type: string}
+        description: {type: string, nullable: true}
+        price: {type: number, format: double, minimum: 0, nullable: true}
+        pricing_type: {$ref: '#/components/schemas/PricingType'}
+    MechanicServiceCreate:
+      type: object
+      required: [name, pricing_type]
+      properties:
+        name: {type: string}
+        description: {type: string, nullable: true}
+        price: {type: number, format: double, minimum: 0, nullable: true}
+        pricing_type: {$ref: '#/components/schemas/PricingType'}
+    MechanicServiceUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name: {type: string}
+        description: {type: string, nullable: true}
+        price: {type: number, format: double, minimum: 0, nullable: true}
+        pricing_type: {$ref: '#/components/schemas/PricingType'}
+    AvailabilitySlot:
+      type: object
+      required: [id, shop_id, start_time, end_time, is_available]
+      properties:
+        id: {type: integer}
+        shop_id: {type: integer}
+        start_time: {type: string, format: date-time}
+        end_time: {type: string, format: date-time}
+        is_available: {type: boolean}
+    AvailabilitySlotCreate:
+      type: object
+      required: [start_time, end_time]
+      properties:
+        start_time: {type: string, format: date-time}
+        end_time: {type: string, format: date-time, description: 'Must be later than start_time'}
+        is_available: {type: boolean, default: true}
+
+    # appointments and reviews.
+    # date + time are copied from the booked slot so the appointment always knows when it is
+    Appointment:
+      type: object
+      required: [id, rider_id, shop_id, motorcycle_id, service_id, availability_id, date, time, status, created_at,
+                 rider, shop, motorcycle, service]
+      properties:
+        id: {type: integer}
+        rider_id: {type: integer}
+        shop_id: {type: integer}
+        motorcycle_id: {type: integer}
+        service_id: {type: integer}
+        availability_id: {type: integer}
+        mechanic_id: {type: integer, nullable: true, description: 'Mechanic the shop assigned, if any'}
+        date: {type: string, format: date}
+        time: {type: string, format: time, example: '14:30:00'}
+        notes: {type: string, nullable: true}
+        status: {$ref: '#/components/schemas/AppointmentStatus'}
+        completion_notes: {type: string, nullable: true}
+        final_mileage: {type: integer, minimum: 0, nullable: true, description: 'Odometer reading in km'}
+        final_cost: {type: number, format: double, minimum: 0, nullable: true}
+        created_at: {type: string, format: date-time}
+        rider: {$ref: '#/components/schemas/RiderSummary'}
+        shop: {$ref: '#/components/schemas/ShopSummary'}
+        motorcycle: {$ref: '#/components/schemas/MotorcycleSummary'}
+        service: {$ref: '#/components/schemas/ServiceSummary'}
+        mechanic:
+          description: Null until the shop assigns a mechanic
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/MechanicSummary'
+    AppointmentCreate:
+      type: object
+      required: [shop_id, motorcycle_id, service_id, availability_id]
+      properties:
+        shop_id: {type: integer}
+        motorcycle_id: {type: integer}
+        service_id: {type: integer}
+        availability_id: {type: integer}
+        notes: {type: string, nullable: true}
+    AppointmentStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status: {$ref: '#/components/schemas/AppointmentStatusChange'}
+        mechanic_id: {type: integer, nullable: true, description: 'Assign one of the shop''s mechanics'}
+        completion_notes: {type: string, nullable: true, description: 'Only with status completed'}
+        final_mileage: {type: integer, minimum: 0, nullable: true, description: 'Only with status completed; km'}
+        final_cost: {type: number, format: double, minimum: 0, nullable: true, description: 'Only with status completed'}
+    Review:
+      type: object
+      required: [id, appointment_id, rider_id, shop_id, rating, created_at, rider]
+      properties:
+        id: {type: integer}
+        appointment_id: {type: integer}
+        rider_id: {type: integer}
+        shop_id: {type: integer}
+        rating: {type: integer, minimum: 1, maximum: 5}
+        comment: {type: string, nullable: true}
+        created_at: {type: string, format: date-time}
+        rider: {$ref: '#/components/schemas/RiderSummary'}
+    ReviewCreate:
+      type: object
+      required: [appointment_id, rating]
+      properties:
+        appointment_id: {type: integer}
+        rating: {type: integer, minimum: 1, maximum: 5}
+        comment: {type: string, nullable: true}
+
+    # marketplace
+    MarketplaceListing:
+      type: object
+      required: [id, seller_id, seller, title, price, condition, category, location, status, created_at]
+      properties:
+        id: {type: integer}
+        seller_id: {type: integer}
+        seller: {$ref: '#/components/schemas/UserSummary'}
+        title: {type: string}
+        description: {type: string, nullable: true}
+        price: {type: number, format: double, exclusiveMinimum: true, minimum: 0}
+        condition: {$ref: '#/components/schemas/ListingCondition'}
+        category: {type: string}
+        compatibility: {type: string, nullable: true}
+        location: {type: string}
+        photo_url: {type: string, format: uri, nullable: true}
+        status: {$ref: '#/components/schemas/ListingStatus'}
+        created_at: {type: string, format: date-time}
+    MarketplaceListingCreate:
+      type: object
+      required: [title, price, condition, category, location]
+      properties:
+        title: {type: string}
+        description: {type: string, nullable: true}
+        price: {type: number, format: double, exclusiveMinimum: true, minimum: 0}
+        condition: {$ref: '#/components/schemas/ListingCondition'}
+        category: {type: string}
+        compatibility: {type: string, nullable: true}
+        location: {type: string}
+        photo_url: {type: string, format: uri, nullable: true}
+    MarketplaceListingUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        title: {type: string}
+        description: {type: string, nullable: true}
+        price: {type: number, format: double, exclusiveMinimum: true, minimum: 0}
+        condition: {$ref: '#/components/schemas/ListingCondition'}
+        category: {type: string}
+        compatibility: {type: string, nullable: true}
+        location: {type: string}
+        photo_url: {type: string, format: uri, nullable: true}
+        status: {$ref: '#/components/schemas/ListingStatus'}
+    SavedListing:
+      type: object
+      required: [id, user_id, listing_id, saved_at]
+      properties:
+        id: {type: integer}
+        user_id: {type: integer}
+        listing_id: {type: integer}
+        saved_at: {type: string, format: date-time}
+
+    # messages
+    Message:
+      type: object
+      required: [id, sender_id, recipient_id, sender, recipient, content, created_at, is_read]
+      properties:
+        id: {type: integer}
+        sender_id: {type: integer}
+        recipient_id: {type: integer}
+        sender: {$ref: '#/components/schemas/UserSummary'}
+        recipient: {$ref: '#/components/schemas/UserSummary'}
+        listing_id: {type: integer, nullable: true}
+        content: {type: string}
+        created_at: {type: string, format: date-time}
+        is_read: {type: boolean}
+    MessageCreate:
+      type: object
+      required: [recipient_id, content]
+      properties:
+        recipient_id: {type: integer}
+        listing_id: {type: integer, nullable: true}
+        content: {type: string, minLength: 1}
+    MessageReadRequest:
+      type: object
+      required: [other_user_id]
+      properties:
+        other_user_id: {type: integer}
