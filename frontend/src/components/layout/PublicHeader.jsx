@@ -1,6 +1,12 @@
 import { Menu } from "lucide-react"
-import { Link, NavLink, useLocation } from "react-router-dom"
+
+
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom"
+
 import { useState } from "react"
+
+
+import { homePathFor, useAuth } from "@/auth/authContext"
 
 import Logo from "@/components/brand/Logo"
 
@@ -21,15 +27,32 @@ const navigation = [
   { label: "Marketplace", to: "/marketplace" },
 ]
 
+function accountLabel(user) {
+  return user.role === "shop" ? "Workshop" : "My Garage"
+}
+
 export default function PublicHeader() {
   const location = useLocation()
 
-  // Remember which page the menu was opened on. Any navigation (a link,
-  // Back or Forward) gives the location a new key, so the menu closes by itself.
+  // Remember which page the menu was opened on. Any navigation gives the location a new key, so the menu closes by itself.
   const [menuOpenedAt, setMenuOpenedAt] = useState(null)
   const menuOpen = menuOpenedAt === location.key
   const handleMenuChange = (open) => setMenuOpenedAt(open ? location.key : null)
   const closeMenu = () => setMenuOpenedAt(null)
+
+  
+  const { user, status, logout } = useAuth()
+  const navigate = useNavigate()
+
+  async function handleLogout() {
+    closeMenu()
+    // Leave member pages first, so they don't redirect to /login on the way out.
+    navigate("/")
+    await logout()
+  }
+
+  // While a saved session is being checked, show neither "Log in" nor the account links, so the header doesn't flash the wrong state on refresh.
+  const sessionKnown = status === "ready"
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#090909] text-[#e8e5dc]">
@@ -58,16 +81,37 @@ export default function PublicHeader() {
             </NavLink>
           ))}
 
-          <Link to="/login" className="text-sm font-semibold hover:underline">
-            Log in
-          </Link>
+{sessionKnown &&
+            (user ? (
+              <>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="text-sm font-semibold hover:underline"
+                >
+                  Log out
+                </button>
+                <Button
+                  asChild
+                  className="h-11 rounded-none bg-[#e8e5dc] px-6 text-black hover:bg-white"
+                >
+                  <Link to={homePathFor(user)}>{accountLabel(user)}</Link>
+                </Button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="text-sm font-semibold hover:underline">
+                  Log in
+                </Link>
+                <Button
+                  asChild
+                  className="h-11 rounded-none bg-[#e8e5dc] px-6 text-black hover:bg-white"
+                >
+                  <Link to="/register">Join RideHub</Link>
+                </Button>
+              </>
+            ))}
 
-          <Button
-            asChild
-            className="h-11 rounded-none bg-[#e8e5dc] px-6 text-black hover:bg-white"
-          >
-            <Link to="/register">Join RideHub</Link>
-          </Button>
         </nav>
 
         <Sheet open={menuOpen} onOpenChange={handleMenuChange}>
@@ -115,22 +159,45 @@ export default function PublicHeader() {
                 </NavLink>
               ))}
 
-              <Link
-                to="/login"
-                onClick={closeMenu}
-                className="mt-4 px-4 py-3 font-semibold hover:underline"
-              >
-                Log in
-              </Link>
+{sessionKnown &&
+                (user ? (
+                  <>
+                    <Button
+                      asChild
+                      className="mt-4 h-12 rounded-none bg-[#e8e5dc] text-black hover:bg-white"
+                    >
+                      <Link to={homePathFor(user)} onClick={closeMenu}>
+                        {accountLabel(user)}
+                      </Link>
+                    </Button>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="px-4 py-3 text-left font-semibold hover:underline"
+                    >
+                      Log out
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to="/login"
+                      onClick={closeMenu}
+                      className="mt-4 px-4 py-3 font-semibold hover:underline"
+                    >
+                      Log in
+                    </Link>
+                    <Button
+                      asChild
+                      className="h-12 rounded-none bg-[#e8e5dc] text-black hover:bg-white"
+                    >
+                      <Link to="/register" onClick={closeMenu}>
+                        Join RideHub
+                      </Link>
+                    </Button>
+                  </>
+                ))}
 
-              <Button
-                asChild
-                className="h-12 rounded-none bg-[#e8e5dc] text-black hover:bg-white"
-              >
-                <Link to="/register" onClick={closeMenu}>
-                  Join RideHub
-                </Link>
-              </Button>
             </nav>
           </SheetContent>
         </Sheet>
