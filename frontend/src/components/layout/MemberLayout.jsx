@@ -1,7 +1,9 @@
 import { Menu } from "lucide-react"
-import { useEffect, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import { Outlet, useLocation } from "react-router-dom"
-
+import { fetchAllPages } from "@/api/fetchAllPages"
+import PageLoading from "@/components/common/PageLoading"
+import { MESSAGES_READ_EVENT } from "@/lib/messages"
 import { api } from "@/api/client"
 import { useAuth } from "@/auth/authContext"
 import MemberSidebar from "@/components/layout/MemberSidebar"
@@ -50,6 +52,39 @@ export default function MemberLayout() {
     }
   }, [user.role])
 
+    // The number on "Messages" in the sidebar. It counts again every 30 seconds,
+  // and straight away when the Messages page marks a conversation as read.
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [unreadCheck, setUnreadCheck] = useState(0)
+
+  useEffect(() => {
+    const countAgain = () => setUnreadCheck((current) => current + 1)
+    const timer = setInterval(countAgain, 30 * 1000)
+    window.addEventListener(MESSAGES_READ_EVENT, countAgain)
+
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener(MESSAGES_READ_EVENT, countAgain)
+    }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+
+    fetchAllPages("/messages")
+      .then((messages) => {
+        const unread = messages.filter((message) => message.recipient_id === user.id && !message.is_read)
+        if (!cancelled) setUnreadCount(unread.length)
+      })
+      .catch(() => {
+        // Not critical: the badge keeps its last number.
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [user.id, unreadCheck])
+
   return (
     <div className="min-h-screen bg-[#090909] text-[#e8e5dc] lg:grid lg:grid-cols-[248px_1fr]">
       <a
@@ -61,7 +96,7 @@ export default function MemberLayout() {
 
       {/* Wide screens: the sidebar is always visible and stays put while the page scrolls. */}
       <aside className="hidden border-r border-white/10 bg-[#0d0d0d] lg:sticky lg:top-0 lg:block lg:h-screen lg:overflow-y-auto">
-        <MemberSidebar profileName={profileName} />
+      <MemberSidebar profileName={profileName} unreadCount={unreadCount} />
       </aside>
 
       <div className="min-w-0">
@@ -87,7 +122,7 @@ export default function MemberLayout() {
                 <SheetTitle>Member menu</SheetTitle>
                 <SheetDescription>Pages for your RideHub account.</SheetDescription>
               </SheetHeader>
-              <MemberSidebar profileName={profileName} onNavigate={closeMenu} />
+              <MemberSidebar profileName={profileName} unreadCount={unreadCount} onNavigate={closeMenu} />
             </SheetContent>
           </Sheet>
 
@@ -102,7 +137,10 @@ export default function MemberLayout() {
         </header>
 
         <main id="main-content" tabIndex={-1} className="px-5 py-8 lg:px-10 lg:py-10">
-          <Outlet />
+                    {/* Pages load the first time they're opened; this shows while one arrives. */}
+                    <Suspense fallback={<PageLoading />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

@@ -40,3 +40,6 @@ export function dayLabel(value) {
     if (key === dayKey(addDays(today, -1))) return "Yesterday"
     return formatDay(value)
 }
+
+// Sent when the Messages page marks a conversation as read, so the sidebar badge counts again.
+export const MESSAGES_READ_EVENT = "ridehub:messages-read"

@@ -1,6 +1,8 @@
-import { CalendarDays, Wrench } from "lucide-react"
+import { CalendarDays, MessageSquare, Wrench } from "lucide-react"
 import { useEffect, useState } from "react"
 
+import { useNavigate } from "react-router-dom"
+import { useAuth } from "@/auth/authContext"
 import { api, getErrorMessage } from "@/api/client"
 import RemotePhoto from "@/components/common/RemotePhoto"
 import Rating from "@/components/mechanics/Rating"
@@ -33,6 +35,20 @@ export default function ShopProfile({ shop, showBook, onBook }) {
             cancelled = true
         }
     }, [shop.id])
+
+    const { user } = useAuth()
+    const navigate = useNavigate()
+
+    // Opens Messages with this shop. Visitors log in first and come back to Find a Mechanic.
+    function messageShop() {
+        if (!user) {
+            navigate("/login", { state: { from: "/mechanics" } })
+            return
+        }
+        navigate("/messages", {
+            state: { recipient: { id: shop.user_id, role: "shop", display_name: shop.business_name } },
+        })
+    }
 
     const brands = splitList(shop.supported_brands)
     const nextSlot = shop.slots[0]
@@ -145,15 +161,27 @@ export default function ShopProfile({ shop, showBook, onBook }) {
                     </section>
                 )}
 
-                {showBook && (
-                    <Button
-                        onClick={onBook}
-                        disabled={!nextSlot}
-                        className="h-12 rounded-none bg-[#842830] text-white hover:bg-[#9b303a]"
-                    >
-                        Book an appointment
-                    </Button>
-                )}
+<div className="grid gap-3 sm:grid-cols-2">
+                    {showBook && (
+                        <Button
+                            onClick={onBook}
+                            disabled={!nextSlot}
+                            className="h-12 rounded-none bg-[#842830] text-white hover:bg-[#9b303a]"
+                        >
+                            Book an appointment
+                        </Button>
+                    )}
+                    {user?.id !== shop.user_id && (
+                        <Button
+                            variant="outline"
+                            onClick={messageShop}
+                            className="h-12 rounded-none border-white/20 bg-transparent hover:bg-white/10 hover:text-white"
+                        >
+                            <MessageSquare aria-hidden="true" />
+                            Message shop
+                        </Button>
+                    )}
+                </div>
             </div>
         </div>
     )

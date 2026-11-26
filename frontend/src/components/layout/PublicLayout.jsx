@@ -1,3 +1,5 @@
+import { Suspense } from "react"
+import PageLoading from "@/components/common/PageLoading"
 import { Outlet } from "react-router-dom"
 import PublicHeader from "@/components/layout/PublicHeader"
 import PublicFooter from "@/components/layout/PublicFooter"
@@ -16,7 +18,9 @@ export default function PublicLayout({ padded = false }) {
       <PublicHeader />
 
       <main id="main-content" tabIndex={-1} className={padded ? "flex-1 px-5 py-12 lg:px-8" : "flex-1"}>
-        <Outlet />
+        <Suspense fallback={<PageLoading />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <PublicFooter />

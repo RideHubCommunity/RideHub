@@ -19,7 +19,7 @@ const linkClass = ({ isActive }) =>
       : "border-transparent text-[#a1a1a1] hover:bg-white/5 hover:text-[#e8e5dc]"
   }`
 
-function NavSection({ title, links, onNavigate }) {
+  function NavSection({ title, links, badges = {}, onNavigate }) {
   return (
     <div>
       <p className="px-4 pb-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-[#6f6f6f]">
@@ -33,6 +33,13 @@ function NavSection({ title, links, onNavigate }) {
             <NavLink to={to} end={end} onClick={onNavigate} className={linkClass}>
               <Icon aria-hidden="true" className="size-4 shrink-0" />
               {label}
+              {/* A red count, e.g. unread messages, pushed to the right edge. */}
+              {badges[to] > 0 && (
+                <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-[#842830] px-1.5 text-[10px] font-semibold text-white">
+                  {badges[to]}
+                  <span className="sr-only"> unread</span>
+                </span>
+              )}
             </NavLink>
           </li>
         ))}
@@ -42,7 +49,7 @@ function NavSection({ title, links, onNavigate }) {
 }
 
 // The sidebar content. MemberLayout shows it as a fixed column on wide screens and inside a drawer on small ones. onNavigate closes the drawer.
-export default function MemberSidebar({ profileName, onNavigate }) {
+export default function MemberSidebar({ profileName, unreadCount = 0, onNavigate }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const section = memberSectionFor(user.role)
@@ -68,7 +75,12 @@ export default function MemberSidebar({ profileName, onNavigate }) {
 
       <nav aria-label="Member navigation" className="grid gap-8">
         <NavSection title="Explore" links={EXPLORE_LINKS} onNavigate={onNavigate} />
-        <NavSection title={section.title} links={section.links} onNavigate={onNavigate} />
+        <NavSection
+          title={section.title}
+          links={section.links}
+          badges={{ "/messages": unreadCount }}
+          onNavigate={onNavigate}
+        />
       </nav>
 
       <div className="mt-auto grid gap-1 border-t border-white/10 pt-4">

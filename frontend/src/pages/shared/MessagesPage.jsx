@@ -7,7 +7,7 @@ import { useAuth } from "@/auth/authContext"
 import ConversationList from "@/components/messages/ConversationList"
 import ConversationView from "@/components/messages/ConversationView"
 import { Button } from "@/components/ui/button"
-import { groupConversations } from "@/lib/messages"
+import { MESSAGES_READ_EVENT, groupConversations } from "@/lib/messages"
 
 // The backend has no live updates, so the page asks for new messages this often.
 const REFRESH_MS = 20 * 1000
@@ -61,6 +61,8 @@ export default function MessagesPage() {
                       ),
                   }
         )
+                // Tell the sidebar badge to count again
+                window.dispatchEvent(new Event(MESSAGES_READ_EVENT))
     }, [])
 
     function handleSent(message) {
@@ -104,7 +106,7 @@ export default function MessagesPage() {
 
     // ?with=<user id> picks the conversation, so it survives a refresh and the Back button
 
-    
+
     // "?with=" (empty) means the list on phones.
     const selectedId = searchParams.has("with")
         ? Number(searchParams.get("with")) || null

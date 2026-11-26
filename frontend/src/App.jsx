@@ -1,3 +1,5 @@
+import { lazy } from "react";
+
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom"
 
 import AuthProvider from "@/auth/AuthProvider"
@@ -6,6 +8,7 @@ import { useAuth } from "@/auth/authContext"
 
 import MemberLayout from "@/components/layout/MemberLayout"
 import AdaptiveLayout from "@/components/layout/AdaptiveLayout"
+import PublicLayout from "@/components/layout/PublicLayout"
 import {
   RIDER_LINKS,
   SETTINGS_LINK,
@@ -14,37 +17,34 @@ import {
   PROFILE_LINK
 } from "@/components/layout/memberNavigation"
 
-import PublicLayout from "@/components/layout/PublicLayout"
 import HomePage from "@/pages/HomePage"
 
-import RegisterPage from "@/pages/auth/RegisterPage"
-
-import GaragePage from "@/pages/rider/GaragePage"
-
-import MotorcycleDetailsPage from "@/pages/rider/MotorcycleDetailsPage"
-
-import JournalPage from "@/pages/rider/JournalPage"
-import MaintenancePage from "@/pages/rider/MaintenancePage"
-import ProfilePage from "@/pages/rider/ProfilePage";
-import RiderOverviewPage from "@/pages/rider/RiderOverviewPage";
-import AppointmentsPage from "@/pages/rider/AppointmentsPage";
-import BookingRequestsPage from "@/pages/workshop/BookingRequestsPage";
-import CompletedJobsPage from "@/pages/workshop/CompletedJobsPage";
-import ServicesPage from "@/pages/workshop/ServicesPage";
-import SchedulePage from "@/pages/workshop/SchedulePage";
-import WorkshopOverviewPage from "@/pages/workshop/WorkshopOverviewPage";
-import ShopProfilePage from "@/pages/workshop/ShopProfilePage";
-import FindMechanicPage from "@/pages/shared/FindMechanicPage"
-import CommunityPage from "@/pages/shared/CommunityPage";
-import MarketplacePage from "@/pages/shared/MarketplacePage";
-import MyListingsPage from "@/pages/shared/MyListingsPage";
-import MessagesPage from "@/pages/shared/MessagesPage";
-import SettingsPage from "@/pages/shared/SettingsPage";
-import SavedItemsPage from "@/pages/shared/SavedItemsPage";
-import RideDetailsPage from "@/pages/rider/RideDetailsPage"
-import RideFormPage from "@/pages/rider/RideFormPage"
-
-import LoginPage from "@/pages/auth/LoginPage"
+// Every page except the landing page loads the first time it's opened, so the first
+// download stays small. The layouts show "Loading…" while a page arrives.
+const LoginPage = lazy(() => import("@/pages/auth/LoginPage"));
+const RegisterPage = lazy(() => import("@/pages/auth/RegisterPage"));
+const RiderOverviewPage = lazy(() => import("@/pages/rider/RiderOverviewPage"));
+const GaragePage = lazy(() => import("@/pages/rider/GaragePage"));
+const MotorcycleDetailsPage = lazy(() => import("@/pages/rider/MotorcycleDetailsPage"));
+const JournalPage = lazy(() => import("@/pages/rider/JournalPage"));
+const RideDetailsPage = lazy(() => import("@/pages/rider/RideDetailsPage"));
+const RideFormPage = lazy(() => import("@/pages/rider/RideFormPage"));
+const MaintenancePage = lazy(() => import("@/pages/rider/MaintenancePage"));
+const AppointmentsPage = lazy(() => import("@/pages/rider/AppointmentsPage"));
+const ProfilePage = lazy(() => import("@/pages/rider/ProfilePage"));
+const WorkshopOverviewPage = lazy(() => import("@/pages/workshop/WorkshopOverviewPage"));
+const BookingRequestsPage = lazy(() => import("@/pages/workshop/BookingRequestsPage"));
+const SchedulePage = lazy(() => import("@/pages/workshop/SchedulePage"));
+const ServicesPage = lazy(() => import("@/pages/workshop/ServicesPage"));
+const CompletedJobsPage = lazy(() => import("@/pages/workshop/CompletedJobsPage"));
+const ShopProfilePage = lazy(() => import("@/pages/workshop/ShopProfilePage"));
+const CommunityPage = lazy(() => import("@/pages/shared/CommunityPage"));
+const FindMechanicPage = lazy(() => import("@/pages/shared/FindMechanicPage"));
+const MarketplacePage = lazy(() => import("@/pages/shared/MarketplacePage"));
+const MessagesPage = lazy(() => import("@/pages/shared/MessagesPage"));
+const SavedItemsPage = lazy(() => import("@/pages/shared/SavedItemsPage"));
+const MyListingsPage = lazy(() => import("@/pages/shared/MyListingsPage"));
+const SettingsPage = lazy(() => import("@/pages/shared/SettingsPage"));
 
 function NotFoundPage() {
   return (
