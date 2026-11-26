@@ -1,4 +1,3 @@
-import * as React from "react"
 import { cva } from "class-variance-authority";
 import { cn } from "cn"
 import { Slot } from "radix-ui"
@@ -60,4 +59,6 @@ function Button({
   )
 }
 
+// ShadCN also exports the styles so links can share the button's appearance.
+// eslint-disable-next-line react-refresh/only-export-components
 export { Button, buttonVariants }
