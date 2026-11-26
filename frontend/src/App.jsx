@@ -35,6 +35,7 @@ import FindMechanicPage from "@/pages/shared/FindMechanicPage"
 import CommunityPage from "@/pages/shared/CommunityPage";
 import MarketplacePage from "@/pages/shared/MarketplacePage";
 import MyListingsPage from "@/pages/shared/MyListingsPage";
+import MessagesPage from "@/pages/shared/MessagesPage";
 import SavedItemsPage from "@/pages/shared/SavedItemsPage";
 import RideDetailsPage from "@/pages/rider/RideDetailsPage"
 import RideFormPage from "@/pages/rider/RideFormPage"
@@ -86,6 +87,7 @@ const MEMBER_PAGES = {
   "/workshop/profile": <ShopProfilePage />,
   "/saved": <SavedItemsPage />,
   "/my-listings": <MyListingsPage />,
+  "/messages": <MessagesPage />,
 }
 
 function memberRoutes(links) {
