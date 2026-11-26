@@ -20,10 +20,14 @@ const navigation = [
 ]
 
 export default function PublicHeader() {
-  const [menuOpen, setMenuOpen] = useState(false)
   const location = useLocation()
 
-  const closeMenu = () => setMenuOpen(false)
+  // Remember which page the menu was opened on. Any navigation (a link,
+  // Back or Forward) gives the location a new key, so the menu closes by itself.
+  const [menuOpenedAt, setMenuOpenedAt] = useState(null)
+  const menuOpen = menuOpenedAt === location.key
+  const handleMenuChange = (open) => setMenuOpenedAt(open ? location.key : null)
+  const closeMenu = () => setMenuOpenedAt(null)
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#090909] text-[#e8e5dc]">
@@ -73,12 +77,8 @@ export default function PublicHeader() {
           </Button>
         </nav>
 
-        {/* Remount the mobile menu after navigation, including browser Back. */}
-        <Sheet
-          key={location.key}
-          open={menuOpen}
-          onOpenChange={setMenuOpen}
-        >
+        <Sheet open={menuOpen} onOpenChange={handleMenuChange}>
+
           <SheetTrigger asChild>
             <Button
               variant="ghost"
