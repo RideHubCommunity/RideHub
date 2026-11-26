@@ -31,9 +31,27 @@ docker compose up --build
 
 The first start downloads about 2 GB and takes 5 to 10 minutes. RideHub is ready when the log shows "Uvicorn running on http://0.0.0.0:8000".
 
-6. Open http://localhost:8080 and log in with one of the demo accounts listed in Step 5 of the next section. The demo data is added automatically on the first start.
+6. Open https://localhost:8443 and log in with one of the demo accounts listed in Step 5 of the next section. The demo data is added automatically on the first start. The address http://localhost:8080 also works: it sends you to the HTTPS address.
 
 To stop RideHub, press Ctrl+C in that terminal. To start it again later, run `docker compose up`. Your data stays.
+
+### The certificate warning
+
+With Docker, the website uses HTTPS. Caddy, the web server inside Docker, creates the certificate on your computer. Your browser doesn't know this certificate yet, so the first time it shows a warning such as "Your connection isn't private". This is expected for a site that only runs on your computer.
+
+You can click Advanced and then Continue to localhost. Or you can make Windows trust the certificate, so the warning goes away:
+
+1. Copy the certificate out of Docker:
+
+```powershell
+docker compose cp frontend:/data/caddy/pki/authorities/local/root.crt "$env:USERPROFILE\Downloads\ridehub-local-ca.crt"
+```
+
+2. Double-click the file in your Downloads folder and choose Install Certificate.
+3. Choose Current User, then "Place all certificates in the following store". Click Browse and pick Trusted Root Certification Authorities.
+4. Click Finish, confirm with Yes, and restart your browser.
+
+Only do this on your own computer. To undo it, open "Manage user certificates" from the Start menu and delete Caddy Local Authority under Trusted Root Certification Authorities.
 
 Good to know:
 
@@ -190,3 +208,24 @@ Then open http://localhost:5173.
 - The backend says "Data source name not found". Install Microsoft ODBC Driver 18 for SQL Server.
 - The backend says "Login timeout expired". SQL Server is not running, or it is not called localhost\SQLEXPRESS. Check that "SQL Server (SQLEXPRESS)" is running in Windows Services, or change DB_SERVER in RideHub\.env to your server's name.
 - The browser console shows a CORS error. In RideHub\.env, CORS_ORIGINS must include
+
+
+## Security
+
+What RideHub does to protect accounts and data:
+
+- With Docker, the website and the API run over HTTPS, and plain HTTP is redirected to HTTPS. The setup without Docker uses HTTP, because it is only meant for development on your own computer.
+- Passwords are never stored. The backend saves only an Argon2 hash of each password.
+- Logins use tokens that expire after 60 minutes. Logging out cancels the token on the server. The website keeps only the token, never the password, and logs you out as soon as the backend rejects the token.
+- The backend checks the data in every request against a fixed schema and rejects unknown fields. Each API route also checks whether the account is a rider or a shop. Member pages on the website only open for logged-in users.
+- The backend talks to the database through SQLAlchemy, which sends user input as parameters and never as part of the SQL text. This prevents SQL injection.
+- Text that users write is always shown as plain text. React escapes it, and the website never inserts raw HTML.
+- With Docker, every response has security headers. The Content Security Policy only lets the browser run scripts from RideHub itself. Other headers stop other sites from showing RideHub in a frame and from seeing full page addresses.
+- Passwords and keys stay out of the code. They live in .env files that Git ignores, or the backend generates its login key on each computer.
+- In Docker, the database port and the API docs port only accept connections from your own computer.
+
+Known limits:
+
+- The login token is kept in localStorage, as the assignment asks. JavaScript on the page could read it, so this relies on React's escaping and the Content Security Policy. A cookie that JavaScript can't read (an httpOnly cookie) would be safer, but it needs changes to the backend's login.
+- HSTS, a header that tells browsers to always use HTTPS, is turned off. On localhost it would force every local website to HTTPS. A real domain should turn it on.
+- Inside Docker, the backend logs in as sa, the SQL Server administrator. A real server should use a login that can only reach the RideHub database.
