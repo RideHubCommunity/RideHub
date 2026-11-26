@@ -54,7 +54,7 @@ def mark_read(db: Session, user_id: int, other_user_id: int) -> None:
         .where(
             Message.sender_id == other_user_id,
             Message.recipient_id == user_id,
-            Message.is_read.is_(False),
+            Message.is_read == False,  # noqa: E712
         )
         .values(is_read=True),
         execution_options={"synchronize_session": False},
