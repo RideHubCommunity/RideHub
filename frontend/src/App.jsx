@@ -5,6 +5,8 @@ import ProtectedRoute from "@/auth/ProtectedRoute"
 import { useAuth } from "@/auth/authContext"
 import PublicLayout from "@/components/layout/PublicLayout"
 import HomePage from "@/pages/HomePage"
+
+import RegisterPage from "@/pages/auth/RegisterPage"
 import LoginPage from "@/pages/auth/LoginPage"
 
 // Temporary destinations let us check navigation before building each feature.
@@ -61,8 +63,8 @@ export default function App() {
             <Route path="mechanics" element={<PagePlaceholder title="Find a Mechanic" />} />
             <Route path="marketplace" element={<PagePlaceholder title="Marketplace" />} />
             <Route path="login" element={<LoginPage />} />
-            <Route path="register" element={<PagePlaceholder title="Join RideHub" />} />
-
+            <Route path="register" element={<RegisterPage />} />
+            
             {/* Temporary member pages, to test login until the member layout exists. */}
             <Route element={<ProtectedRoute role="rider" />}>
               <Route path="rider/garage" element={<MemberPlaceholder title="My Garage" />} />
