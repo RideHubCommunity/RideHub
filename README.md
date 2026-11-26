@@ -78,8 +78,6 @@ alembic upgrade head
 python -m app.seed
 ```
 
-Run this only once. Never add --reset to it, because that deletes everything in the database.
-
 6. Start the backend:
 
 ```powershell
