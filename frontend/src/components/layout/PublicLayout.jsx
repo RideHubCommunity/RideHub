@@ -1,9 +1,10 @@
 import { Outlet } from "react-router-dom"
 import PublicHeader from "@/components/layout/PublicHeader"
+import PublicFooter from "@/components/layout/PublicFooter"
 
 export default function PublicLayout({ padded = false }) {
   return (
-    <div className="min-h-screen bg-[#090909] text-[#e8e5dc]">
+    <div className="flex min-h-screen flex-col bg-[#090909] text-[#e8e5dc]">
       {/* Let keyboard users jump past the navigation. */}
       <a
         href="#main-content"
@@ -14,9 +15,11 @@ export default function PublicLayout({ padded = false }) {
 
       <PublicHeader />
 
-      <main id="main-content" tabIndex={-1} className={padded ? "px-5 py-12 lg:px-8" : undefined}>
+      <main id="main-content" tabIndex={-1} className={padded ? "flex-1 px-5 py-12 lg:px-8" : "flex-1"}>
         <Outlet />
       </main>
+
+      <PublicFooter />
     </div>
   )
 }
