@@ -1,14 +1,31 @@
 import { ArrowLeft, Clock, Wrench } from "lucide-react"
 import { useEffect, useState } from "react"
-import { Link, useParams } from "react-router-dom"
+import { Link, useNavigate, useParams } from "react-router-dom"
 
 import { api, getErrorMessage } from "@/api/client"
 import Panel from "@/components/common/Panel"
+import DeleteMotorcycleDialog from "@/components/garage/DeleteMotorcycleDialog"
+import MaintenanceRecordDialog from "@/components/garage/MaintenanceRecordDialog"
+import MotorcycleFormDialog from "@/components/garage/MotorcycleFormDialog"
 import MotorcyclePhoto from "@/components/garage/MotorcyclePhoto"
+import UpdateMileageDialog from "@/components/garage/UpdateMileageDialog"
+import { Button } from "@/components/ui/button"
+
+
 import { formatDate, formatKm, formatMoney } from "@/lib/format"
 import { describeDue, reminderUrgency } from "@/lib/reminders"
 
 const panelLinkClass = "text-xs text-[#a1a1a1] underline-offset-4 hover:text-[#e8e5dc] hover:underline"
+
+const outlineButtonClass = "rounded-none border-white/20 bg-transparent hover:bg-white/10 hover:text-white"
+const redButtonClass = "rounded-none bg-[#842830] text-white hover:bg-[#9b303a]"
+
+// Newest service first, the same order the backend uses.
+function sortRecords(records) {
+    return [...records].sort(
+        (a, b) => b.service_date.localeCompare(a.service_date) || b.id - a.id
+    )
+}
 
 const URGENCY_LABELS = {
     overdue: { text: "Overdue", className: "text-[#e0787f]" },
@@ -53,6 +70,24 @@ export default function MotorcycleDetailsPage() {
 
     // Each result remembers which motorcycle it belongs to, so a stale. result never shows while a different motorcycle is loading.
     const [result, setResult] = useState(null)
+
+    
+    // Which pop-up is open: "edit", "mileage", "record", "delete", or null for none.
+    const [openDialog, setOpenDialog] = useState(null)
+    const navigate = useNavigate()
+
+    // The open/close props for one named dialog.
+    function dialogProps(name) {
+        return {
+            open: openDialog === name,
+            onOpenChange: (open) => setOpenDialog(open ? name : null),
+        }
+    }
+
+    // Put saved changes into the page without loading everything again.
+    function updateDetails(changes) {
+        setResult((previous) => ({ ...previous, data: { ...previous.data, ...changes } }))
+    }
 
     useEffect(() => {
         let cancelled = false
@@ -114,6 +149,26 @@ export default function MotorcycleDetailsPage() {
                         <span className="block">{motorcycle.model}</span>
                     </h1>
                     <p className="text-[#b8b7b2]">{formatKm(motorcycle.mileage)} on the odometer</p>
+
+                    
+                    <div className="mt-2 flex flex-wrap gap-3">
+                        <Button variant="outline" className={outlineButtonClass} onClick={() => setOpenDialog("edit")}>
+                            Edit Motorcycle
+                        </Button>
+                        <Button variant="outline" className={outlineButtonClass} onClick={() => setOpenDialog("mileage")}>
+                            Update Mileage
+                        </Button>
+                    </div>
+                    <Button className={`self-start ${redButtonClass}`} onClick={() => setOpenDialog("record")}>
+                        Add Maintenance Record
+                    </Button>
+                    <button
+                        type="button"
+                        onClick={() => setOpenDialog("delete")}
+                        className="self-start text-sm text-[#e0787f] underline-offset-4 hover:underline"
+                    >
+                        Delete motorcycle
+                    </button>
                 </div>
             </article>
 
@@ -229,6 +284,27 @@ export default function MotorcycleDetailsPage() {
                     )}
                 </Panel>
             </div>
+
+            <MotorcycleFormDialog
+                {...dialogProps("edit")}
+                motorcycle={motorcycle}
+                onSaved={(saved) => updateDetails({ motorcycle: saved })}
+            />
+            <UpdateMileageDialog
+                {...dialogProps("mileage")}
+                motorcycle={motorcycle}
+                onSaved={(saved) => updateDetails({ motorcycle: saved })}
+            />
+            <MaintenanceRecordDialog
+                {...dialogProps("record")}
+                motorcycle={motorcycle}
+                onSaved={(record) => updateDetails({ records: sortRecords([record, ...records]) })}
+            />
+            <DeleteMotorcycleDialog
+                {...dialogProps("delete")}
+                motorcycle={motorcycle}
+                onDeleted={() => navigate("/rider/garage", { replace: true })}
+            />
         </div>
     )
 }
