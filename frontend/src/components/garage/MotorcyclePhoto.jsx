@@ -7,7 +7,8 @@ function isWebAddress(url) {
 }
 
 // The motorcycle's photo, or a bike icon
-export default function MotorcyclePhoto({ motorcycle, className = "" }) {
+// `decorative` hides the photo from screen readers when nearby text already names the bike.
+export default function MotorcyclePhoto({ motorcycle, className = "", decorative = false }) {    
     const { image_url: imageUrl, year, make, model } = motorcycle
 
     // Remember which link failed, so a new link (after an edit) gets a fresh try.
@@ -18,7 +19,7 @@ export default function MotorcyclePhoto({ motorcycle, className = "" }) {
         return (
             <img
                 src={imageUrl}
-                alt={`${year} ${make} ${model}`}
+                alt={decorative ? "" : `${year} ${make} ${model}`}                
                 loading="lazy"
                 onError={() => setFailedUrl(imageUrl)}
                 className={`size-full object-cover ${className}`}

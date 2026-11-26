@@ -21,6 +21,10 @@ import GaragePage from "@/pages/rider/GaragePage"
 
 import MotorcycleDetailsPage from "@/pages/rider/MotorcycleDetailsPage"
 
+import JournalPage from "@/pages/rider/JournalPage"
+import RideDetailsPage from "@/pages/rider/RideDetailsPage"
+import RideFormPage from "@/pages/rider/RideFormPage"
+
 import LoginPage from "@/pages/auth/LoginPage"
 
 // Temporary destinations let us check navigation before building each feature.
@@ -67,6 +71,7 @@ function MemberPlaceholder({ title }) {
 
 const MEMBER_PAGES = {
   "/rider/garage": <GaragePage />,
+  "/rider/journal": <JournalPage />,
 }
 
 function memberRoutes(links) {
@@ -100,6 +105,9 @@ export default function App() {
             <Route element={<ProtectedRoute role="rider" />}>
                 {memberRoutes(RIDER_LINKS)}
                 <Route path="/rider/garage/:id" element={<MotorcycleDetailsPage />} />
+                <Route path="/rider/journal/new" element={<RideFormPage />} />
+                <Route path="/rider/journal/:id" element={<RideDetailsPage />} />
+                <Route path="/rider/journal/:id/edit" element={<RideFormPage />} />
               </Route>              
               <Route element={<ProtectedRoute role="shop" />}>{memberRoutes(SHOP_LINKS)}</Route>
               {memberRoutes([...SHARED_LINKS, SETTINGS_LINK])}

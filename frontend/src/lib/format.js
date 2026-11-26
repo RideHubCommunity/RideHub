@@ -39,3 +39,11 @@ export function todayDateString() {
     const day = String(now.getDate()).padStart(2, "0")
     return `${now.getFullYear()}-${month}-${day}`
 }
+
+
+const monthDayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" })
+
+// "2025-10-12" -> "Oct 12" (the Riding Journal shows it in capitals).
+export function formatMonthDay(value) {
+    return monthDayFormat.format(parseDateOnly(value))
+}
