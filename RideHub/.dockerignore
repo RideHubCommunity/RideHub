@@ -1,0 +1,9 @@
+# Files that stay out of the backend image.
+.env
+.jwt_secret
+.venv
+.vscode
+.pytest_cache
+__pycache__
+*.pyc
+tests

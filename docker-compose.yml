@@ -1,0 +1,52 @@
+# Runs all of RideHub in Docker: the database, the backend and the website.
+# Start:  docker compose up --build
+# Stop:   Ctrl+C in the same terminal
+# The database password comes from the .env file in this folder (see .env.example).
+
+services:
+  # SQL Server Express, from Microsoft's official image.
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Copy .env.example to .env and set MSSQL_SA_PASSWORD}
+    ports:
+      # Only needed to look at the data with SSMS (server: localhost,14330).
+      - "14330:1433"
+    volumes:
+      # Keeps the data when the containers stop or are rebuilt.
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      # "Healthy" once SQL Server answers a query. The backend waits for this.
+      test: /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$${MSSQL_SA_PASSWORD}" -Q "SELECT 1" -b -o /dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  # The FastAPI backend. It logs in to SQL Server with the sa account.
+  backend:
+    build: ./RideHub
+    environment:
+      DB_SERVER: db
+      DB_TRUSTED_CONNECTION: "false"
+      DB_USERNAME: sa
+      DB_PASSWORD: ${MSSQL_SA_PASSWORD}
+    ports:
+      # Only needed for the API docs at http://localhost:8000/docs.
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # The website, served by Caddy at http://localhost:8080.
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  sqlserver-data:
