@@ -16,6 +16,9 @@ import PublicLayout from "@/components/layout/PublicLayout"
 import HomePage from "@/pages/HomePage"
 
 import RegisterPage from "@/pages/auth/RegisterPage"
+
+import GaragePage from "@/pages/rider/GaragePage"
+
 import LoginPage from "@/pages/auth/LoginPage"
 
 // Temporary destinations let us check navigation before building each feature.
@@ -60,9 +63,9 @@ function MemberPlaceholder({ title }) {
   )
 }
 
-// Member pages that are built. Every other member link opens a "coming soon" page, so the whole sidebar can be checked before each feature exists.
-const MEMBER_PAGES = {}
-
+const MEMBER_PAGES = {
+  "/rider/garage": <GaragePage />,
+}
 function memberRoutes(links) {
   return links.map(({ label, to }) => (
     <Route key={to} path={to} element={MEMBER_PAGES[to] ?? <MemberPlaceholder title={label} />} />
