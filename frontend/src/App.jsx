@@ -33,20 +33,11 @@ import WorkshopOverviewPage from "@/pages/workshop/WorkshopOverviewPage";
 import ShopProfilePage from "@/pages/workshop/ShopProfilePage";
 import FindMechanicPage from "@/pages/shared/FindMechanicPage"
 import CommunityPage from "@/pages/shared/CommunityPage";
+import MarketplacePage from "@/pages/shared/MarketplacePage";
 import RideDetailsPage from "@/pages/rider/RideDetailsPage"
 import RideFormPage from "@/pages/rider/RideFormPage"
 
 import LoginPage from "@/pages/auth/LoginPage"
-
-// Temporary destinations let us check navigation before building each feature.
-function PagePlaceholder({ title }) {
-  return (
-    <section className="mx-auto max-w-6xl px-5 py-20">
-      <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
-      <p className="mt-4 text-[#a1a1a1]">This page is coming soon.</p>
-    </section>
-  )
-}
 
 function NotFoundPage() {
   return (
@@ -118,7 +109,7 @@ export default function App() {
           <Route element={<AdaptiveLayout />}>
             <Route path="/community" element={<CommunityPage />} />
             <Route path="mechanics" element={<FindMechanicPage />} />
-            <Route path="marketplace" element={<PagePlaceholder title="Marketplace" />} />
+            <Route path="/marketplace" element={<MarketplacePage />} />
           </Route>
 
           {/* Member pages: sidebar layout. The outer check needs any login;
