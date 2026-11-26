@@ -1,0 +1,6 @@
+# Files that stay out of the website image.
+node_modules
+dist
+.env
+.env.*
+*.log

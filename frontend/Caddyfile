@@ -1,0 +1,17 @@
+# Caddy serves the built website and passes API calls on to the backend container.
+:80 {
+    encode gzip
+
+    # Requests to /api/... go to the backend.
+    handle /api/* {
+        reverse_proxy backend:8000
+    }
+
+    # Everything else is the website. Any path that isn't a real file gets index.html,
+    # so React Router can show the right page (for example after a refresh on /rider/garage).
+    handle {
+        root * /srv
+        try_files {path} /index.html
+        file_server
+    }
+}
