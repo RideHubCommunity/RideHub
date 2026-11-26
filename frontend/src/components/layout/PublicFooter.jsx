@@ -1,15 +1,17 @@
 import { Link } from "react-router-dom"
+import { homePathFor, useAuth } from "@/auth/authContext"
 
 import Logo from "@/components/brand/Logo"
 import { EXPLORE_LINKS } from "@/components/layout/memberNavigation"
 
 // The footer under every public page: logo, tagline and the three public sections.
 export default function PublicFooter() {
+    const { user } = useAuth()
     return (
         <footer className="border-t border-white/10 bg-[#090909]">
             <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-6 px-5 py-8 lg:px-8">
                 <div className="flex flex-wrap items-center gap-4">
-                    <Link to="/" aria-label="RideHub home" className="inline-flex">
+                    <Link to={user ? homePathFor(user) : "/"} aria-label="RideHub home" className="inline-flex">
                         <Logo size="sm" />
                     </Link>
                     <p className="text-sm text-[#8a8a8a]">Keep it two wheels down.</p>

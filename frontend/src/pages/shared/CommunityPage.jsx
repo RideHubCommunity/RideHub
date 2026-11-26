@@ -44,6 +44,11 @@ export default function CommunityPage() {
     // The post being deleted. Closing keeps it, so the dialog text doesn't change while it fades out.
     const [deleting, setDeleting] = useState({ open: false })
 
+    
+    // The ride or post picked in the sidebar: { kind: "ride" | "post", id }.
+    // Each click makes a new object, so picking the same one again scrolls to it again.
+    const [target, setTarget] = useState(null)
+
     useEffect(() => {
         // The Group Rides tab loads its own list.
         if (sort === "rides") return
@@ -63,6 +68,13 @@ export default function CommunityPage() {
         }
     }, [sort, reloadKey])
 
+    
+    // Scroll to the post picked in the sidebar, once the Popular list is on screen.
+    useEffect(() => {
+        if (target?.kind !== "post" || sort !== "popular" || state.status !== "ready") return
+        document.getElementById(`post-${target.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
+    }, [target, sort, state.status])
+
     function reload() {
         setState({ status: "loading" })
         setMoreError("")
@@ -74,6 +86,18 @@ export default function CommunityPage() {
         setState({ status: "loading" })
         setMoreError("")
         setSort(next)
+    }
+
+    // The sidebar shows the most popular posts and the next rides, so open the tab that has them.
+    function showFromSidebar(kind, id) {
+        setTarget({ kind, id })
+        changeSort(kind === "post" ? "popular" : "rides")
+    }
+
+    // Picking a tab yourself drops the sidebar's highlight.
+    function pickTab(value) {
+        setTarget(null)
+        changeSort(value)
     }
 
     async function loadMore() {
@@ -168,6 +192,7 @@ export default function CommunityPage() {
                         onReactedChange={setReacted}
                         onPostChange={updatePost}
                         onDelete={(item) => setDeleting({ open: true, post: item })}
+                        highlighted={target?.kind === "post" && target.id === post.id}
                     />
                 ))}
 
@@ -193,16 +218,13 @@ export default function CommunityPage() {
     return (
         <div className="mx-auto grid w-full max-w-6xl items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div className="grid gap-6">
-                <div className="flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#a1a1a1]">
-                            Your community
-                        </p>
-                        <h1 className="mt-2 text-3xl font-semibold uppercase italic tracking-tight sm:text-4xl">
-                            The Feed
-                        </h1>
-                    </div>
-                    <p className="text-sm text-[#8a8a8a]">{todayFormat.format(new Date())}</p>
+                <div className="text-center">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#a1a1a1]">
+                        Your community
+                    </p>
+                    <h1 className="mt-2 text-3xl font-semibold uppercase italic tracking-tight sm:text-4xl">
+                        The Feed
+                    </h1>
                 </div>
 
                 {user ? (
@@ -231,29 +253,40 @@ export default function CommunityPage() {
                     {notice}
                 </p>
 
-                <div role="group" aria-label="What to show" className="flex gap-1 border-b border-white/10">
-                    {TABS.map((tab) => (
-                        <button
-                            key={tab.value}
-                            type="button"
-                            aria-pressed={sort === tab.value}
-                            onClick={() => changeSort(tab.value)}
-                            className={`-mb-px border-b-2 px-4 py-3 text-sm font-semibold ${
-                                sort === tab.value
-                                    ? "border-[#a5444c] text-[#e8e5dc]"
-                                    : "border-transparent text-[#8a8a8a] hover:text-[#e8e5dc]"
-                            }`}
-                        >
-                            {tab.label}
-                        </button>
-                    ))}
+                {/* The tabs on the left, today's date on the right, on one shared line, like the Figma. */}
+                <div className="flex flex-wrap items-end justify-between gap-x-4 border-b border-white/10">
+                    <div role="group" aria-label="What to show" className="flex gap-1">
+                        {TABS.map((tab) => (
+                            <button
+                                key={tab.value}
+                                type="button"
+                                aria-pressed={sort === tab.value}
+                                onClick={() => pickTab(tab.value)}
+                                className={`-mb-px border-b-2 px-4 py-3 text-sm font-semibold ${
+                                    sort === tab.value
+                                        ? "border-[#a5444c] text-[#e8e5dc]"
+                                        : "border-transparent text-[#8a8a8a] hover:text-[#e8e5dc]"
+                                }`}
+                            >
+                                {tab.label}
+                            </button>
+                        ))}
+                    </div>
+                    <p className="pb-3 text-sm text-[#8a8a8a]">{todayFormat.format(new Date())}</p>
                 </div>
 
-                {sort === "rides" ? <GroupRides currentUser={user} /> : feed}
+                {sort === "rides" ? (
+                    <GroupRides currentUser={user} target={target?.kind === "ride" ? target : null} />
+                ) : (
+                    feed
+                )}
             </div>
 
             <aside aria-label="More from RideHub">
-                <FeedSidebar />
+                <FeedSidebar
+                    onShowRide={(id) => showFromSidebar("ride", id)}
+                    onShowPost={(id) => showFromSidebar("post", id)}
+                />
             </aside>
 
             <ConfirmDialog

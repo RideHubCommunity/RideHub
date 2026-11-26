@@ -26,7 +26,7 @@ function topRated(shops) {
 }
 
 // Small extras beside the feed. Each one loads on its own, and one that fails is left out instead of breaking the page.
-export default function FeedSidebar() {
+export default function FeedSidebar({ onShowRide, onShowPost }) {
     const [data, setData] = useState(null)
 
     useEffect(() => {
@@ -75,28 +75,35 @@ export default function FeedSidebar() {
                             {rides.map((ride) => {
                                 const start = parseDateTime(ride.start_time)
                                 return (
-                                    <li key={ride.id} className="flex gap-3">
-                                        <span
-                                            aria-hidden="true"
-                                            className="grid w-12 shrink-0 place-content-center border border-white/10 py-1 text-center"
+                                    <li key={ride.id}>
+                                        {/* Buttons may only hold inline content, so the lines are spans shown as blocks. */}
+                                        <button
+                                            type="button"
+                                            onClick={() => onShowRide(ride.id)}
+                                            className="group flex w-full gap-3 text-left"
                                         >
-                                            <span className="text-sm font-semibold">{start.getDate()}</span>
-                                            <span className="text-[10px] uppercase text-[#8a8a8a]">
-                                                {monthFormat.format(start)}
+                                            <span
+                                                aria-hidden="true"
+                                                className="grid w-12 shrink-0 place-content-center border border-white/10 py-1 text-center"
+                                            >
+                                                <span className="text-sm font-semibold">{start.getDate()}</span>
+                                                <span className="text-[10px] uppercase text-[#8a8a8a]">
+                                                    {monthFormat.format(start)}
+                                                </span>
                                             </span>
-                                        </span>
-                                        <div className="min-w-0 text-xs text-[#a1a1a1]">
-                                            <p className="text-sm font-semibold text-[#e8e5dc]">{ride.title}</p>
-                                            <p>
-                                                {ride.location} · {ride.participant_count} rider
-                                                {ride.participant_count === 1 ? "" : "s"}
-                                            </p>
-                                            <p>
-                                                <time dateTime={ride.start_time}>
+                                            <span className="block min-w-0 text-xs text-[#a1a1a1]">
+                                                <span className="block text-sm font-semibold text-[#e8e5dc] underline-offset-4 group-hover:underline">
+                                                    {ride.title}
+                                                </span>
+                                                <span className="block">
+                                                    {ride.location} | {ride.participant_count} rider
+                                                    {ride.participant_count === 1 ? "" : "s"}
+                                                </span>
+                                                <time dateTime={ride.start_time} className="block">
                                                     {formatDay(ride.start_time)}, {formatTime(ride.start_time)}
                                                 </time>
-                                            </p>
-                                        </div>
+                                            </span>
+                                        </button>
                                     </li>
                                 )
                             })}
@@ -109,17 +116,25 @@ export default function FeedSidebar() {
                 <Widget title="Popular discussions">
                     <ol className="grid gap-3">
                         {popular.map((post, index) => (
-                            <li key={post.id} className="flex gap-3 border-b border-white/10 pb-3 last:border-0 last:pb-0">
-                                <span aria-hidden="true" className="text-xl font-light text-[#6f6f6f]">
-                                    {String(index + 1).padStart(2, "0")}
-                                </span>
-                                <div className="min-w-0">
-                                    <p className="line-clamp-2 text-sm font-semibold">{post.content}</p>
-                                    <p className="mt-0.5 text-xs text-[#8a8a8a]">
-                                        {post.author.display_name} · {post.comment_count} comment
-                                        {post.comment_count === 1 ? "" : "s"}
-                                    </p>
-                                </div>
+                            <li key={post.id} className="border-b border-white/10 pb-3 last:border-0 last:pb-0">
+                                <button
+                                    type="button"
+                                    onClick={() => onShowPost(post.id)}
+                                    className="group flex w-full gap-3 text-left"
+                                >
+                                    <span aria-hidden="true" className="text-xl font-light text-[#6f6f6f]">
+                                        {String(index + 1).padStart(2, "0")}
+                                    </span>
+                                    <span className="block min-w-0">
+                                        <span className="line-clamp-2 text-sm font-semibold underline-offset-4 group-hover:underline">
+                                            {post.content}
+                                        </span>
+                                        <span className="mt-0.5 block text-xs text-[#8a8a8a]">
+                                            {post.author.display_name} | {post.comment_count} comment
+                                            {post.comment_count === 1 ? "" : "s"}
+                                        </span>
+                                    </span>
+                                </button>
                             </li>
                         ))}
                     </ol>

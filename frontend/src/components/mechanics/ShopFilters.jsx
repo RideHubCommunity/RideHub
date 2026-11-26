@@ -34,24 +34,7 @@ export default function ShopFilters({ values, onChange, onApply, onClear }) {
                 </button>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                <FormField
-                    id="shop-search"
-                    name="search"
-                    label="Shop or brand"
-                    type="search"
-                    placeholder="e.g. Yamaha"
-                    value={values.search}
-                    onChange={updateField}
-                />
-                <FormField
-                    id="shop-location"
-                    name="location"
-                    label="Location"
-                    placeholder="City or area"
-                    value={values.location}
-                    onChange={updateField}
-                />
+            <div className="grid gap-4 sm:grid-cols-3">
                 <FormField
                     id="shop-service"
                     name="service"

@@ -16,6 +16,7 @@ export default function GroupRideCard({
     onLeave,
     onEdit,
     onDelete,
+    highlighted,
 }) {
     const start = parseDateTime(ride.start_time)
     const full = ride.max_riders != null && ride.participant_count >= ride.max_riders
@@ -26,8 +27,11 @@ export default function GroupRideCard({
 
     return (
         <article
+            id={`ride-${ride.id}`}
             aria-labelledby={`ride-${ride.id}-title`}
-            className="grid gap-5 border border-white/10 bg-[#111111] p-5 sm:grid-cols-[auto_1fr]"
+            className={`grid gap-5 border bg-[#111111] p-5 sm:grid-cols-[auto_1fr] ${
+                highlighted ? "border-[#a5444c]" : "border-white/10"
+            }`}
         >
             <span
                 aria-hidden="true"

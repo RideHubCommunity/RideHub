@@ -7,6 +7,7 @@ import { useAuth } from "@/auth/authContext"
 import ShopCard from "@/components/mechanics/ShopCard"
 import ShopDialog from "@/components/mechanics/ShopDialog"
 import ShopFilters from "@/components/mechanics/ShopFilters"
+import ShopSearchBar from "@/components/mechanics/ShopSearchBar"
 import { Button } from "@/components/ui/button"
 import { localDateKey } from "@/lib/datetime"
 import { EMPTY_SHOP_FILTERS, matchesShopSearch } from "@/lib/shops"
@@ -146,16 +147,20 @@ export default function FindMechanicPage() {
 
     return (
         <div className="mx-auto grid w-full max-w-[1400px] gap-8">
-            <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#a1a1a1]">
-                    Trusted hands, close to home
-                </p>
-                <h1 className="mt-2 text-3xl font-semibold uppercase italic tracking-tight sm:text-4xl">
-                    Find a Mechanic
-                </h1>
-                <p className="mt-2 text-sm text-[#b8b7b2]">
-                    Compare motorcycle shops, see what they offer, and request a time that works.
-                </p>
+            {/* Title on the left, the search bar on the right, like the Figma. */}
+            <div className="flex flex-wrap items-end justify-between gap-6">
+                <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#a1a1a1]">
+                        Trusted hands, close to home
+                    </p>
+                    <h1 className="mt-2 text-3xl font-semibold uppercase italic tracking-tight sm:text-4xl">
+                        Find a Mechanic
+                    </h1>
+                    <p className="mt-2 text-sm text-[#b8b7b2]">
+                        Compare motorcycle shops, see what they offer, and request a time that works.
+                    </p>
+                </div>
+                <ShopSearchBar values={draft} onChange={setDraft} onApply={() => setApplied(draft)} />
             </div>
 
             {notice && (

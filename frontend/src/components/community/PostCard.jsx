@@ -19,7 +19,7 @@ function plural(count, word) {
 // One post in the feed
 
 // reacted = true or false once we know this user's reaction, and undefined before (the backend doesn't say whose reactions a post has, so we only learn it from a click).
-export default function PostCard({ post, currentUser, reacted, onReactedChange, onPostChange, onDelete }) {
+export default function PostCard({ post, currentUser, reacted, onReactedChange, onPostChange, onDelete, highlighted }) {
     const navigate = useNavigate()
     const [editing, setEditing] = useState(false)
     const [showComments, setShowComments] = useState(false)
@@ -28,7 +28,7 @@ export default function PostCard({ post, currentUser, reacted, onReactedChange, 
 
     const { author } = post
     const isOwn = currentUser?.id === post.user_id
-
+    
     async function toggleAppreciate() {
         if (!currentUser) {
             navigate("/login", { state: { from: "/community" } })
@@ -63,7 +63,11 @@ export default function PostCard({ post, currentUser, reacted, onReactedChange, 
     }
 
     return (
-        <article aria-labelledby={`post-${post.id}-author`} className="border border-white/10 bg-[#111111]">
+        <article
+            id={`post-${post.id}`}
+            aria-labelledby={`post-${post.id}-author`}
+            className={`border bg-[#111111] ${highlighted ? "border-[#a5444c]" : "border-white/10"}`}
+        >
             <div className="grid gap-4 p-5">
                 <div className="flex items-start gap-3">
                     <Initials name={author.display_name} />

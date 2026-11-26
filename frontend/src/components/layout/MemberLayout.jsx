@@ -115,7 +115,7 @@ export default function MemberLayout() {
             </SheetTrigger>
             <SheetContent
               side="left"
-              className="w-[min(85vw,300px)] border-white/10 bg-[#0d0d0d] p-0 text-[#e8e5dc]"
+              className="w-[min(85vw,300px)] overflow-y-auto border-white/10 bg-[#0d0d0d] p-0 text-[#e8e5dc]"
             >
               {/* Hidden visually, but screen readers still announce the drawer's name */}
               <SheetHeader className="sr-only">

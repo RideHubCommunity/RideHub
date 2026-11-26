@@ -40,7 +40,7 @@ async function loadRides(isRider) {
 // The "Group Rides" tab of the Community page
 
 
-export default function GroupRides({ currentUser }) {
+export default function GroupRides({ currentUser, target }) {
     const navigate = useNavigate()
     const isRider = currentUser?.role === "rider"
 
@@ -69,6 +69,13 @@ export default function GroupRides({ currentUser }) {
             cancelled = true
         }
     }, [isRider, reloadKey])
+
+    
+    // Scroll to the ride picked in the Community sidebar, once the list is on screen.
+    useEffect(() => {
+        if (!target || state.status !== "ready") return
+        document.getElementById(`ride-${target.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
+    }, [target, state.status])
 
     function retry() {
         setState({ status: "loading" })
@@ -261,6 +268,7 @@ export default function GroupRides({ currentUser }) {
                         onLeave={leave}
                         onEdit={(item) => openDialog("ride", item)}
                         onDelete={(item) => openDialog("delete", item)}
+                        highlighted={target?.id === ride.id}
                     />
                 ))
             )}

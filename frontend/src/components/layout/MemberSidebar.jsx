@@ -1,7 +1,7 @@
 import { LogOut } from "lucide-react"
 import { Link, NavLink, useNavigate } from "react-router-dom"
 
-import { useAuth } from "@/auth/authContext"
+import { homePathFor, useAuth } from "@/auth/authContext"
 import Logo from "@/components/brand/Logo"
 import {
   EXPLORE_LINKS,
@@ -63,9 +63,9 @@ export default function MemberSidebar({ profileName, unreadCount = 0, onNavigate
   }
 
   return (
-    <div className="flex h-full flex-col gap-8 py-6">
+    <div className="flex min-h-full flex-col gap-8 py-6">
       <Link
-        to="/"
+        to={homePathFor(user)}
         aria-label="RideHub home"
         onClick={onNavigate}
         className="mx-4 inline-flex focus-visible:outline-2 focus-visible:outline-offset-4"

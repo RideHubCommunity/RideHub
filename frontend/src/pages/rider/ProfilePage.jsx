@@ -5,15 +5,17 @@ import { Link } from "react-router-dom"
 import { api, getErrorMessage } from "@/api/client"
 import { fetchAllPages } from "@/api/fetchAllPages"
 import { useAuth } from "@/auth/authContext"
+import ConfirmDialog from "@/components/common/ConfirmDialog"
 import RemotePhoto from "@/components/common/RemotePhoto"
+import PostCard from "@/components/community/PostCard"
 import MotorcyclePhoto from "@/components/garage/MotorcyclePhoto"
 import { Button } from "@/components/ui/button"
 import { bikeName } from "@/lib/appointments"
 import { localDateKey } from "@/lib/datetime"
 import { formatDate, formatKm, formatMoney } from "@/lib/format"
-import { timeAgo } from "@/lib/timeAgo"
 
 const sectionTitleClass = "text-2xl font-semibold uppercase italic tracking-tight"
+const POSTS_SHOWN = 3
 
 // The backend can't list one person's posts, so the whole feed is loaded and filtered here
 async function loadProfile(userId) {
@@ -39,7 +41,7 @@ async function loadProfile(userId) {
 // The label comes first for screen readers; flex-col-reverse shows the number on top.
 function Stat({ value, label }) {
     return (
-        <div className="flex flex-col-reverse">
+        <div className="flex flex-col-reverse bg-[#090909] px-5 py-4">
             <dt className="text-xs text-[#8a8a8a]">{label}</dt>
             <dd className="text-2xl font-semibold">{value}</dd>
         </div>
@@ -60,6 +62,14 @@ export default function ProfilePage() {
     const [state, setState] = useState({ status: "loading" })
     const [reloadKey, setReloadKey] = useState(0)
 
+    const [showAllPosts, setShowAllPosts] = useState(false)
+
+    // The same post cards as the Community feed: { postId: true/false } once this user appreciates or un-appreciates one.
+    const [reactions, setReactions] = useState({})
+
+    // The post being deleted. Closing keeps it, so the dialog text doesn't change while it fades out.
+    const [deleting, setDeleting] = useState({ open: false })
+
     useEffect(() => {
         let cancelled = false
 
@@ -75,6 +85,26 @@ export default function ProfilePage() {
             cancelled = true
         }
     }, [user.id, reloadKey])
+
+    
+    function setReacted(postId, value) {
+        setReactions((current) => ({ ...current, [postId]: value }))
+    }
+
+    function updatePost(updated) {
+        setState((current) => ({
+            ...current,
+            posts: current.posts.map((post) => (post.id === updated.id ? updated : post)),
+        }))
+    }
+
+    async function deletePost() {
+        const { post } = deleting
+        await api.delete(`/posts/${post.id}`)
+
+        setState((current) => ({ ...current, posts: current.posts.filter((item) => item.id !== post.id) }))
+        setDeleting((current) => ({ ...current, open: false }))
+    }
 
     if (state.status === "loading") {
         return (
@@ -109,52 +139,55 @@ export default function ProfilePage() {
         .join(" · ")
 
     return (
-        <div className="grid gap-8">
-            {/* There's no cover photo in the backend, so the first motorcycle's photo stands in. */}
-            <div className="aspect-[4/1] min-h-32 overflow-hidden bg-gradient-to-r from-[#1a1a1a] to-[#2a1517]">
-                {motorcycles[0] && <MotorcyclePhoto motorcycle={motorcycles[0]} decorative className="size-full" />}
-            </div>
+        <div className="grid grid-cols-1 gap-8">
+            <div>
+                {/* There's no cover photo in the backend, so the first motorcycle's photo stands in. */}
+                <div className="aspect-[4/1] min-h-32 overflow-hidden bg-gradient-to-r from-[#1a1a1a] to-[#2a1517]">
+                    {motorcycles[0] && <MotorcyclePhoto motorcycle={motorcycles[0]} decorative className="size-full" />}
+                </div>
 
-            <div className="-mt-20 flex flex-wrap items-end gap-6 px-2 sm:px-6">
-                <div className="size-28 shrink-0 overflow-hidden rounded-full border-4 border-[#090909] bg-[#1a1a1a]">
-                    <RemotePhoto src={rider.profile_picture} alt="" Fallback={UserRound} className="size-full" />
+                {/* Only the photo overlaps the cover; the name sits below it, with some room. */}
+                <div className="flex flex-wrap items-start gap-x-6 gap-y-4 px-2 sm:px-6">
+                    <div className="-mt-14 size-28 shrink-0 overflow-hidden rounded-full border-4 border-[#090909] bg-[#1a1a1a]">
+                        <RemotePhoto src={rider.profile_picture} alt="" Fallback={UserRound} className="size-full" />
+                    </div>
+                    <div className="min-w-0 flex-1 pt-5">
+                        {eyebrow && (
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#a1a1a1]">{eyebrow}</p>
+                        )}
+                        <h1 className="mt-1 text-3xl font-semibold uppercase italic tracking-tight sm:text-4xl">
+                            {rider.display_name}
+                        </h1>
+                    </div>
+                    <Button
+                        asChild
+                        variant="outline"
+                        className="mt-5 h-11 rounded-none border-white/20 bg-transparent px-5 hover:bg-white/10 hover:text-white"
+                    >
+                        <Link to="/settings">Edit Profile</Link>
+                    </Button>
                 </div>
-                <div className="min-w-0 flex-1 pb-1">
-                    {eyebrow && (
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#a1a1a1]">{eyebrow}</p>
-                    )}
-                    <h1 className="mt-1 text-3xl font-semibold uppercase italic tracking-tight sm:text-4xl">
-                        {rider.display_name}
-                    </h1>
-                </div>
-                <Button
-                    asChild
-                    variant="outline"
-                    className="h-11 rounded-none border-white/20 bg-transparent px-5 hover:bg-white/10 hover:text-white"
-                >
-                    <Link to="/settings">Edit Profile</Link>
-                </Button>
             </div>
 
             {rider.bio && <p className="max-w-2xl whitespace-pre-line px-2 text-[#b8b7b2] sm:px-6">{rider.bio}</p>}
 
-            <dl className="flex flex-wrap gap-x-10 gap-y-4 border-b border-white/10 px-2 pb-6 sm:px-6">
+            <dl className="grid grid-cols-2 gap-px border border-white/10 bg-white/10 sm:grid-cols-4">
                 <Stat value={posts.length} label={posts.length === 1 ? "post" : "posts"} />
                 <Stat value={motorcycles.length} label={motorcycles.length === 1 ? "motorcycle" : "motorcycles"} />
                 <Stat value={rides.length} label={rides.length === 1 ? "ride logged" : "rides logged"} />
                 <Stat value={formatKm(totalKm)} label="ridden" />
             </dl>
 
-            <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-                <div className="grid gap-10">
-                    <section aria-labelledby="profile-bikes-title" className="grid gap-4">
+            <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                <div className="grid grid-cols-1 gap-10">
+                    <section aria-labelledby="profile-bikes-title" className="grid grid-cols-1 gap-4">
                         <h2 id="profile-bikes-title" className={sectionTitleClass}>
                             Personal motorcycles
                         </h2>
                         {motorcycles.length === 0 ? (
                             <p className="text-sm text-[#8a8a8a]">No motorcycles yet.</p>
                         ) : (
-                            <ul className="grid gap-3">
+                            <ul className="grid grid-cols-1 gap-3">
                                 {motorcycles.map((bike) => (
                                     <li key={bike.id}>
                                         <Link
@@ -175,7 +208,7 @@ export default function ProfilePage() {
                         )}
                     </section>
 
-                    <section aria-labelledby="profile-posts-title" className="grid gap-4">
+                    <section aria-labelledby="profile-posts-title" className="grid grid-cols-1 gap-4">
                         <div className="flex flex-wrap items-center justify-between gap-4">
                             <h2 id="profile-posts-title" className={sectionTitleClass}>
                                 Recent posts
@@ -187,29 +220,35 @@ export default function ProfilePage() {
                         {posts.length === 0 ? (
                             <p className="text-sm text-[#8a8a8a]">No posts yet.</p>
                         ) : (
-                            posts.slice(0, 3).map((post) => (
-                                <article key={post.id} className="border border-white/10 bg-[#111111]">
-                                    <p className="whitespace-pre-line p-5">{post.content}</p>
-                                    {post.image_url && (
-                                        <div className="aspect-[3/2] bg-black">
-                                            <RemotePhoto src={post.image_url} alt="" Fallback={ImageOff} className="size-full" />
-                                        </div>
-                                    )}
-                                    <p className="flex flex-wrap justify-between gap-2 px-5 py-3 text-xs text-[#8a8a8a]">
-                                        <time dateTime={post.created_at}>{timeAgo(post.created_at)}</time>
-                                        <span>
-                                            {post.reaction_count} appreciation{post.reaction_count === 1 ? "" : "s"} ·{" "}
-                                            {post.comment_count} comment{post.comment_count === 1 ? "" : "s"}
-                                        </span>
-                                    </p>
-                                </article>
-                            ))
+                            <>
+                                {/* The newest few first; the rest stay hidden until asked for. */}
+                                {(showAllPosts ? posts : posts.slice(0, POSTS_SHOWN)).map((post) => (
+                                    <PostCard
+                                        key={post.id}
+                                        post={post}
+                                        currentUser={user}
+                                        reacted={reactions[post.id]}
+                                        onReactedChange={setReacted}
+                                        onPostChange={updatePost}
+                                        onDelete={(item) => setDeleting({ open: true, post: item })}
+                                    />
+                                ))}
+                                {!showAllPosts && posts.length > POSTS_SHOWN && (
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => setShowAllPosts(true)}
+                                        className="h-12 rounded-none border-white/20 bg-transparent hover:bg-white/10 hover:text-white"
+                                    >
+                                        Show all {posts.length} posts
+                                    </Button>
+                                )}
+                            </>
                         )}
                     </section>
                 </div>
 
-                <div className="grid gap-10">
-                    <section aria-labelledby="profile-details-title" className="grid gap-3">
+                <div className="grid grid-cols-1 gap-10">
+                    <section aria-labelledby="profile-details-title" className="grid grid-cols-1 gap-3">
                         <h2 id="profile-details-title" className={sectionTitleClass}>
                             Rider details
                         </h2>
@@ -221,7 +260,7 @@ export default function ProfilePage() {
                         </dl>
                     </section>
 
-                    <section aria-labelledby="profile-market-title" className="grid gap-3">
+                    <section aria-labelledby="profile-market-title" className="grid grid-cols-1 gap-3">
                         <div className="flex flex-wrap items-center justify-between gap-4">
                             <h2 id="profile-market-title" className={sectionTitleClass}>
                                 Marketplace
@@ -233,7 +272,7 @@ export default function ProfilePage() {
                         {listings.length === 0 ? (
                             <p className="text-sm text-[#8a8a8a]">Nothing for sale right now.</p>
                         ) : (
-                            <ul className="grid gap-3">
+                            <ul className="grid grid-cols-1 gap-3">
                                 {listings.slice(0, 3).map((listing) => (
                                     <li key={listing.id} className="flex items-center gap-3">
                                         <div className="h-14 w-20 shrink-0 bg-black">
@@ -250,6 +289,19 @@ export default function ProfilePage() {
                     </section>
                 </div>
             </div>
+            
+            <ConfirmDialog
+                open={deleting.open}
+                onOpenChange={(open) => {
+                    if (!open) setDeleting((current) => ({ ...current, open: false }))
+                }}
+                title="Delete your post?"
+                description="The post, its comments and its appreciations are removed. This can't be undone."
+                cancelLabel="Keep it"
+                confirmLabel="Delete post"
+                busyLabel="Deleting…"
+                onConfirm={deletePost}
+            />
         </div>
     )
 }

@@ -33,6 +33,10 @@ async function loadOverview() {
         api.get("/marketplace/saved"),
     ])
 
+    // The first motorcycle's service history, for the "until next service" bar.
+    const mainBike = motorcycles.data[0]
+    const records = mainBike ? (await api.get(`/motorcycles/${mainBike.id}/maintenance`)).data : []
+
     return {
         rider: rider.data,
         motorcycles: motorcycles.data,
@@ -42,7 +46,26 @@ async function loadOverview() {
         inbox,
         listings: listings.filter((listing) => listing.status === "active"),
         savedCount: saved.data.length,
+        records, // newest first
     }
+}
+
+// How far the bike has come towards its nearest mileage reminder, counted from its last
+// recorded service. null when there's no mileage reminder or no service to count from.
+function serviceProgress(bike, reminders, records) {
+    const next = reminders
+        .filter((reminder) => reminder.motorcycle_id === bike.id && reminder.due_mileage != null)
+        .sort((a, b) => a.due_mileage - b.due_mileage)[0]
+    if (!next) return null
+
+    // Start from the latest service of the same kind, or else the latest service of any kind.
+    const usable = records.filter((record) => record.mileage != null && record.mileage < next.due_mileage)
+    const sameKind = usable.find((record) => record.service_type.toLowerCase() === next.title.toLowerCase())
+    const start = (sameKind ?? usable[0])?.mileage
+    if (start == null) return null
+
+    const percent = ((bike.mileage - start) / (next.due_mileage - start)) * 100
+    return { reminder: next, percent: Math.min(100, Math.max(0, percent)), kmLeft: next.due_mileage - bike.mileage }
 }
 
 function greeting(now) {
@@ -125,7 +148,7 @@ export default function RiderOverviewPage() {
         )
     }
 
-    const { rider, motorcycles, reminders, appointments, rides, inbox, listings, savedCount } = state
+    const { rider, motorcycles, reminders, appointments, rides, inbox, listings, savedCount, records } = state
     const now = new Date()
     const bikesById = new Map(motorcycles.map((bike) => [bike.id, bike]))
 
@@ -141,6 +164,7 @@ export default function RiderOverviewPage() {
 
     const mainBike = motorcycles[0]
     const nextReminder = mainBike && reminders.find((reminder) => reminder.motorcycle_id === mainBike.id)
+    const progress = mainBike ? serviceProgress(mainBike, reminders, records) : null
 
     const thisYear = rides.filter((ride) => parseDateOnly(ride.ride_date).getFullYear() === now.getFullYear())
     const yearKm = thisYear.reduce((total, ride) => total + Number(ride.distance), 0)
@@ -150,7 +174,7 @@ export default function RiderOverviewPage() {
     const firstName = rider.display_name.split(" ")[0]
 
     return (
-        <div className="grid gap-8">
+        <div className="grid grid-cols-1 gap-8">
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#a1a1a1]">
@@ -221,7 +245,7 @@ export default function RiderOverviewPage() {
                 </section>
             )}
 
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+<div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                 <Panel
                     title="My motorcycles"
                     action={
@@ -239,7 +263,7 @@ export default function RiderOverviewPage() {
                             .
                         </p>
                     ) : (
-                        <Link to={`/rider/garage/${mainBike.id}`} className="grid gap-4 hover:opacity-90 sm:grid-cols-[12rem_1fr]">
+                        <Link to={`/rider/garage/${mainBike.id}`} className="grid grid-cols-1 gap-4 hover:opacity-90 sm:grid-cols-[12rem_1fr]">
                             <div className="aspect-[4/3] bg-black">
                                 <MotorcyclePhoto motorcycle={mainBike} decorative className="size-full" />
                             </div>
@@ -249,11 +273,32 @@ export default function RiderOverviewPage() {
                                 </p>
                                 <p className="text-xl font-semibold">{bikeName(mainBike)}</p>
                                 <p className="text-sm text-[#a1a1a1]">{formatKm(mainBike.mileage)}</p>
-                                <p className="mt-2 text-xs text-[#8a8a8a]">
-                                    {nextReminder
-                                        ? `Next: ${nextReminder.title} · ${describeDue(nextReminder, mainBike.mileage)}`
-                                        : "No service reminders set."}
-                                </p>
+                                {progress ? (
+                                    <div className="mt-3 grid gap-1.5">
+                                        {/* The red bar from the Figma: how much of the distance to the next service is used up. */}
+                                        <div
+                                            role="progressbar"
+                                            aria-label={`Distance ridden towards ${progress.reminder.title}`}
+                                            aria-valuemin={0}
+                                            aria-valuemax={100}
+                                            aria-valuenow={Math.round(progress.percent)}
+                                            className="h-1.5 bg-white/10"
+                                        >
+                                            <div className="h-full bg-[#a5444c]" style={{ width: `${progress.percent}%` }} />
+                                        </div>
+                                        <p className="text-xs text-[#8a8a8a]">
+                                            {progress.kmLeft >= 0
+                                                ? `${formatKm(progress.kmLeft)} until ${progress.reminder.title}`
+                                                : `${progress.reminder.title} is ${formatKm(-progress.kmLeft)} overdue`}
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <p className="mt-2 text-xs text-[#8a8a8a]">
+                                        {nextReminder
+                                            ? `Next: ${nextReminder.title} | ${describeDue(nextReminder, mainBike.mileage)}`
+                                            : "No service reminders set."}
+                                    </p>
+                                )}
                             </div>
                         </Link>
                     )}
@@ -327,7 +372,7 @@ export default function RiderOverviewPage() {
                         </Link>
                     }
                 >
-                    <div className="grid gap-4">
+                    <div className="grid grid-cols-1 gap-4">
                         {listings.length === 0 ? (
                             <p className="text-sm text-[#8a8a8a]">Nothing for sale right now.</p>
                         ) : (

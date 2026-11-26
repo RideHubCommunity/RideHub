@@ -157,7 +157,7 @@ export default function MaintenancePage() {
     )
 
     return (
-        <div className="grid gap-8">
+        <div className="grid grid-cols-1 gap-8">
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#a1a1a1]">
@@ -206,7 +206,7 @@ export default function MaintenancePage() {
                         onRemove={(reminder) => openDialog("remove-reminder", { reminder })}
                     />
 
-                    <section aria-labelledby="history-title" className="grid gap-4">
+                    <section aria-labelledby="history-title" className="grid grid-cols-1 gap-4">
                         <h2 id="history-title" className="text-2xl font-semibold uppercase italic tracking-tight">
                             Service history
                         </h2>

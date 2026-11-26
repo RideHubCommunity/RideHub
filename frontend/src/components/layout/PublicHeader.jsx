@@ -58,7 +58,7 @@ export default function PublicHeader() {
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#090909] text-[#e8e5dc]">
       <div className="mx-auto flex h-20 max-w-[1440px] items-center justify-between gap-6 px-5 lg:px-8">
       <Link
-          to="/"
+          to={user ? homePathFor(user) : "/"}
           aria-label="RideHub home"
           onClick={closeMenu}
           className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4"

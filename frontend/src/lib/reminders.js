@@ -38,5 +38,5 @@ export function describeDue(reminder, currentMileage) {
         const kmLeft = reminder.due_mileage - currentMileage
         parts.push(kmLeft >= 0 ? `Due in ${formatKm(kmLeft)}` : `${formatKm(-kmLeft)} overdue`)
     }
-    return parts.join(" · ")
+    return parts.join(" | ")
 }

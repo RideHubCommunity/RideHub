@@ -140,7 +140,7 @@ function Pillars() {
 // A picture of what a Community post looks like. It's an example, not a real member's post, so it says so in its caption and screen readers skip the made-up parts.
 function FeedPreview() {
     return (
-        <figure className="grid gap-3">
+        <figure className="mx-auto grid w-full max-w-xl gap-3 lg:max-w-none">
             <div aria-hidden="true" className="border border-white/10 bg-[#111111] p-4 shadow-2xl shadow-black/60">
                 <div className="flex items-center gap-3 border border-white/10 bg-[#0b0b0b] p-3">
                     <span className="grid size-9 place-items-center rounded-full bg-white/10 text-xs font-semibold">
@@ -183,7 +183,8 @@ function CommunitySection() {
     return (
         <section aria-labelledby="community-title" className="border-y border-white/10 bg-[#0e0e0e]">
             <div className="mx-auto grid max-w-[1440px] items-center gap-16 px-5 py-24 lg:grid-cols-2 lg:px-8">
-                <div>
+                {/* Centered while the preview sits below it (phones, tablets); left-aligned beside it on wide screens. */}
+                <div className="mx-auto max-w-xl text-center lg:mx-0 lg:max-w-none lg:text-left">
                     <p className={`${eyebrowClass} text-[#a1a1a1]`}>Built around the people who ride</p>
                     <h2
                         id="community-title"
@@ -192,12 +193,12 @@ function CommunitySection() {
                         Your people.
                         <span className="block text-[#929595]">Your next road.</span>
                     </h2>
-                    <p className="mt-6 max-w-md text-[#b8b7b2]">
+                    <p className="mx-auto mt-6 max-w-md text-[#b8b7b2] lg:mx-0">
                         Find the riders who know the roads you love, the mechanics who understand your bike, and the
                         conversations worth joining.
                     </p>
 
-                    <ol className="mt-10 grid max-w-md divide-y divide-white/10 border-y border-white/10">
+                    <ol className="mx-auto mt-10 grid max-w-md divide-y divide-white/10 border-y border-white/10 text-left lg:mx-0">
                         <li className="flex gap-5 py-5">
                             <span aria-hidden="true" className="text-sm text-[#e0787f]">
                                 01
@@ -241,7 +242,7 @@ function AudienceSection() {
     return (
         <section aria-labelledby="audience-title" className="bg-[#e8e5dc] text-[#111111]">
             <div className="mx-auto grid max-w-[1440px] items-center gap-16 px-5 py-24 lg:grid-cols-2 lg:px-8">
-                <div className="relative">
+                <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
                     <img
                         src={workshopImage}
                         alt="A motorcycle on a lift in a workshop"
@@ -254,7 +255,8 @@ function AudienceSection() {
                     </div>
                 </div>
 
-                <div>
+                {/* Centered under the photo on phones and tablets, like the community section. */}
+                <div className="mx-auto max-w-xl text-center lg:mx-0 lg:max-w-none lg:text-left">
                     <p className={`${eyebrowClass} text-[#5a5a5a]`}>Two sides of the same road</p>
                     <h2
                         id="audience-title"
@@ -264,7 +266,11 @@ function AudienceSection() {
                         <span className="block text-[#6f6f6f]">Work with purpose.</span>
                     </h2>
 
-                    <div role="group" aria-label="Show features for" className="mt-8 flex gap-1 border-b border-black/15">
+                    <div
+                        role="group"
+                        aria-label="Show features for"
+                        className="mt-8 flex justify-center gap-1 border-b border-black/15 lg:justify-start"
+                    >
                         {Object.entries(AUDIENCES).map(([key, item]) => (
                             <button
                                 key={key}
@@ -285,7 +291,7 @@ function AudienceSection() {
                     <p aria-live="polite" className="mt-6 text-[#3a3a3a]">
                         {content.intro}
                     </p>
-                    <ul className="mt-5 grid gap-3">
+                    <ul className="mx-auto mt-5 grid max-w-md gap-3 text-left lg:mx-0">
                         {content.points.map((point) => (
                             <li key={point} className="flex items-start gap-3 text-sm">
                                 <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#842830]" />
@@ -294,13 +300,13 @@ function AudienceSection() {
                         ))}
                     </ul>
 
-                    <Button
-                        asChild
-                        variant="outline"
-                        className="mt-8 h-12 rounded-none border-[#111111] bg-transparent px-7 text-[#111111] hover:bg-[#111111] hover:text-[#e8e5dc]"
+                    {/* A plain link, not the shadcn Button: its dark-theme colours made it vanish on this cream background. */}
+                    <Link
+                        to="/register"
+                        className="mt-8 inline-flex h-12 items-center border border-[#111111] px-7 text-sm font-semibold text-[#111111] transition-colors hover:bg-[#111111] hover:text-[#e8e5dc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#842830] active:bg-[#2a2a2a] active:text-[#e8e5dc]"
                     >
-                        <Link to="/register">{content.cta}</Link>
-                    </Button>
+                        {content.cta}
+                    </Link>
                 </div>
             </div>
         </section>
