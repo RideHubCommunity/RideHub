@@ -7,6 +7,7 @@ import {
   EXPLORE_LINKS,
   SETTINGS_LINK,
   memberSectionFor,
+  PROFILE_LINK,
 } from "@/components/layout/memberNavigation"
 
 import { initialsOf } from "@/lib/names"
@@ -71,7 +72,12 @@ export default function MemberSidebar({ profileName, onNavigate }) {
       </nav>
 
       <div className="mt-auto grid gap-1 border-t border-white/10 pt-4">
-        <div className="flex items-center gap-3 px-4 py-2">
+        {/* The name opens your profile: the rider profile, or the shop's page for shops. */}
+        <Link
+          to={user.role === "shop" ? "/workshop/profile" : PROFILE_LINK.to}
+          onClick={onNavigate}
+          className="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-white/5"
+        >
           <span
             aria-hidden="true"
             className="grid size-9 shrink-0 place-items-center rounded-full bg-white/10 text-xs font-semibold"
@@ -79,12 +85,15 @@ export default function MemberSidebar({ profileName, onNavigate }) {
             {initialsOf(name)}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{name}</p>
+            <p className="truncate text-sm font-semibold">
+              <span className="sr-only">Your profile: </span>
+              {name}
+            </p>
             <p className="truncate text-xs text-[#8a8a8a]">
               {user.role === "shop" ? "Mechanic shop" : "Rider"}
             </p>
           </div>
-        </div>
+        </Link>
 
         <NavLink to={SETTINGS_LINK.to} end onClick={onNavigate} className={linkClass}>
           <SETTINGS_LINK.Icon aria-hidden="true" className="size-4 shrink-0" />

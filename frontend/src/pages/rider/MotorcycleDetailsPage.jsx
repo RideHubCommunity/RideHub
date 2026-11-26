@@ -240,7 +240,7 @@ export default function MotorcycleDetailsPage() {
                                                     record.appointment_id && "Workshop",
                                                 ]
                                                     .filter(Boolean)
-                                                    .join(" · ")}
+                                                    .join(" | ")}
                                             </p>
                                         </div>
                                     </div>

@@ -13,6 +13,7 @@ import {
     Star,
     Store,
     Tag,
+    UserRound,
     Users,
     Wrench,
   } from "lucide-react"
@@ -52,6 +53,8 @@ import {
   ]
   
   export const SETTINGS_LINK = { label: "Settings", to: "/settings", Icon: Settings }
+  // The rider's own profile. It opens from the name at the bottom of the sidebar, like the Figma.
+  export const PROFILE_LINK = { label: "Profile", to: "/rider/profile", Icon: UserRound }
   
   // The sidebar section that depends on the account type
   export function memberSectionFor(role) {
@@ -65,7 +68,7 @@ const DETAIL_PAGE_TITLES = [{ pattern: /^\/rider\/garage\/[^/]+$/, title: "Motor
 
 // The top bar shows the name of the member page at the current address.
 export function pageTitleFor(pathname) {
-    const allLinks = [...EXPLORE_LINKS, ...RIDER_LINKS, ...SHOP_LINKS, ...SHARED_LINKS, SETTINGS_LINK]
+    const allLinks = [...EXPLORE_LINKS, ...RIDER_LINKS, ...SHOP_LINKS, ...SHARED_LINKS, SETTINGS_LINK, PROFILE_LINK]
   const link = allLinks.find((item) => item.to === pathname)
   if (link) return link.label
 

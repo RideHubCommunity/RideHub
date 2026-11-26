@@ -11,6 +11,7 @@ import {
   SETTINGS_LINK,
   SHARED_LINKS,
   SHOP_LINKS,
+  PROFILE_LINK
 } from "@/components/layout/memberNavigation"
 
 import PublicLayout from "@/components/layout/PublicLayout"
@@ -24,6 +25,8 @@ import MotorcycleDetailsPage from "@/pages/rider/MotorcycleDetailsPage"
 
 import JournalPage from "@/pages/rider/JournalPage"
 import MaintenancePage from "@/pages/rider/MaintenancePage"
+import ProfilePage from "@/pages/rider/ProfilePage";
+import RiderOverviewPage from "@/pages/rider/RiderOverviewPage";
 import AppointmentsPage from "@/pages/rider/AppointmentsPage";
 import BookingRequestsPage from "@/pages/workshop/BookingRequestsPage";
 import CompletedJobsPage from "@/pages/workshop/CompletedJobsPage";
@@ -90,6 +93,8 @@ const MEMBER_PAGES = {
   "/my-listings": <MyListingsPage />,
   "/messages": <MessagesPage />,
   "/settings": <SettingsPage />,
+  "/rider": <RiderOverviewPage />,
+  "/rider/profile": <ProfilePage />,
 }
 
 function memberRoutes(links) {
@@ -126,6 +131,7 @@ export default function App() {
             <Route element={<MemberLayout />}>
             <Route element={<ProtectedRoute role="rider" />}>
                 {memberRoutes(RIDER_LINKS)}
+                {memberRoutes([PROFILE_LINK])}
                 <Route path="/rider/garage/:id" element={<MotorcycleDetailsPage />} />
                 <Route path="/rider/journal/new" element={<RideFormPage />} />
                 <Route path="/rider/journal/:id" element={<RideDetailsPage />} />

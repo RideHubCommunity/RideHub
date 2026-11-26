@@ -28,7 +28,7 @@ const navigation = [
 ]
 
 function accountLabel(user) {
-  return user.role === "shop" ? "Workshop" : "My Garage"
+  return user.role === "shop" ? "Workshop" : "My RideHub"
 }
 
 export default function PublicHeader() {

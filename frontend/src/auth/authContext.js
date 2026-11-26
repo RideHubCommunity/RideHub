@@ -13,7 +13,6 @@ export function useAuth() {
 
 // Where each account type lands after logging in
 
-// Riders go to My Garage until the rider Overview page is built
 export function homePathFor(user) {
-  return user?.role === "shop" ? "/workshop" : "/rider/garage"
-}
+    return user?.role === "shop" ? "/workshop" : "/rider"
+  }
