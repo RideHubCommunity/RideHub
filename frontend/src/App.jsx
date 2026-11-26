@@ -24,6 +24,7 @@ import MotorcycleDetailsPage from "@/pages/rider/MotorcycleDetailsPage"
 
 import JournalPage from "@/pages/rider/JournalPage"
 import MaintenancePage from "@/pages/rider/MaintenancePage"
+import AppointmentsPage from "@/pages/rider/AppointmentsPage";
 import FindMechanicPage from "@/pages/shared/FindMechanicPage"
 import RideDetailsPage from "@/pages/rider/RideDetailsPage"
 import RideFormPage from "@/pages/rider/RideFormPage"
@@ -76,6 +77,7 @@ const MEMBER_PAGES = {
   "/rider/garage": <GaragePage />,
   "/rider/journal": <JournalPage />,
   "/rider/maintenance": <MaintenancePage />,
+  "/rider/appointments": <AppointmentsPage />,
 }
 
 function memberRoutes(links) {

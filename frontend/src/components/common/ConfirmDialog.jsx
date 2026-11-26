@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button"
 
 // The buttons live in their own component so the error and the "busy" state start fresh each time the dialog opens (Radix removes closed content).
-function ConfirmActions({ confirmLabel, busyLabel, onConfirm }) {
+function ConfirmActions({ cancelLabel, confirmLabel, busyLabel, onConfirm }) {
     const [error, setError] = useState("")
     const [busy, setBusy] = useState(false)
 
@@ -38,7 +38,7 @@ function ConfirmActions({ confirmLabel, busyLabel, onConfirm }) {
             )}
 
             <AlertDialogFooter>
-                <AlertDialogCancel className="rounded-none">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-none">{cancelLabel}</AlertDialogCancel>
                 {/* A plain button, not AlertDialogAction, so the dialog stays open if the action fails. */}
                 <Button
                     onClick={handleConfirm}
@@ -58,6 +58,7 @@ export default function ConfirmDialog({
     onOpenChange,
     title,
     description,
+    cancelLabel = "Cancel",
     confirmLabel,
     busyLabel = "Working…",
     onConfirm,
@@ -69,7 +70,12 @@ export default function ConfirmDialog({
                     <AlertDialogTitle>{title}</AlertDialogTitle>
                     <AlertDialogDescription className="text-[#a1a1a1]">{description}</AlertDialogDescription>
                 </AlertDialogHeader>
-                <ConfirmActions confirmLabel={confirmLabel} busyLabel={busyLabel} onConfirm={onConfirm} />
+                <ConfirmActions
+                    cancelLabel={cancelLabel}
+                    confirmLabel={confirmLabel}
+                    busyLabel={busyLabel}
+                    onConfirm={onConfirm}
+                />
             </AlertDialogContent>
         </AlertDialog>
     )
