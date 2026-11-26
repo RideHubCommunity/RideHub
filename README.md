@@ -4,8 +4,48 @@ A social media platform designed to connect motorcycle riders, discover rides, a
 
 There are two kinds of accounts. Riders keep track of their motorcycles, rides and maintenance, book repair appointments, post in the community and buy or sell parts. Repair shops list their services and open times and handle the bookings they receive.
 
-## How to run RideHub on your computer
+## Run RideHub with Docker
 
+This is the easiest way. Docker runs the database, the backend and the website for you, so you don't need to install Python, Node.js or SQL Server. The commands are for PowerShell.
+
+1. Install Docker Desktop from docker.com and start it.
+2. Download the code. The repository is private, so a teammate has to give you access on GitHub first.
+
+```powershell
+git clone https://github.com/RideHubCommunity/RideHub.git
+cd RideHub
+```
+
+3. Create the settings file:
+
+```powershell
+copy .env.example .env
+```
+
+4. Open .env and write a password after MSSQL_SA_PASSWORD=. Use at least 8 characters with uppercase and lowercase letters, a number and one of these symbols: - _ !. Don't use spaces, quotes, $ or #.
+5. Start everything:
+
+```powershell
+docker compose up --build
+```
+
+The first start downloads about 2 GB and takes 5 to 10 minutes. RideHub is ready when the log shows "Uvicorn running on http://0.0.0.0:8000".
+
+6. Open http://localhost:8080 and log in with one of the demo accounts listed in Step 5 of the next section. The demo data is added automatically on the first start.
+
+To stop RideHub, press Ctrl+C in that terminal. To start it again later, run `docker compose up`. Your data stays.
+
+Good to know:
+
+- The API documentation is at http://localhost:8000/docs.
+- To look at the database in SQL Server Management Studio, connect to localhost,14330 with SQL Server Authentication, login sa and your password, and tick "Trust server certificate".
+- After you pull new code, start with `docker compose up --build`, so Docker rebuilds what changed.
+- To start over with an empty database, run `docker compose down -v`. This deletes all data in the Docker database. The next start adds the demo data again.
+- If Docker says port 8000 is already in use, stop the backend you started without Docker.
+- If you change the password in .env after the first start, also run `docker compose down -v`. SQL Server keeps the password from its very first start.
+
+
+## Run RideHub without Docker
 These steps are for Windows. Type the commands in PowerShell, the default terminal in Windows and in VS Code.
 
 RideHub has three parts:
