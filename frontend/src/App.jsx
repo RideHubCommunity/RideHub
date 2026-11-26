@@ -32,6 +32,7 @@ import SchedulePage from "@/pages/workshop/SchedulePage";
 import WorkshopOverviewPage from "@/pages/workshop/WorkshopOverviewPage";
 import ShopProfilePage from "@/pages/workshop/ShopProfilePage";
 import FindMechanicPage from "@/pages/shared/FindMechanicPage"
+import CommunityPage from "@/pages/shared/CommunityPage";
 import RideDetailsPage from "@/pages/rider/RideDetailsPage"
 import RideFormPage from "@/pages/rider/RideFormPage"
 
@@ -115,7 +116,7 @@ export default function App() {
 
           {/* Open to everyone: public header for visitors, sidebar for members. */}
           <Route element={<AdaptiveLayout />}>
-            <Route path="community" element={<PagePlaceholder title="The Community" />} />
+            <Route path="/community" element={<CommunityPage />} />
             <Route path="mechanics" element={<FindMechanicPage />} />
             <Route path="marketplace" element={<PagePlaceholder title="Marketplace" />} />
           </Route>
