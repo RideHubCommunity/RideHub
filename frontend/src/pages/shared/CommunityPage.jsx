@@ -5,16 +5,18 @@ import { api, getErrorMessage } from "@/api/client"
 import { useAuth } from "@/auth/authContext"
 import ConfirmDialog from "@/components/common/ConfirmDialog"
 import FeedSidebar from "@/components/community/FeedSidebar"
+import GroupRides from "@/components/community/GroupRides"
 import PostCard from "@/components/community/PostCard"
 import PostComposer from "@/components/community/PostComposer"
 import { Button } from "@/components/ui/button"
 
 const POSTS_PER_PAGE = 5
 
-// The two orders the backend can sort posts in.
+// The two orders the backend can sort posts in, plus the group rides.
 const TABS = [
     { value: "newest", label: "Latest" },
     { value: "popular", label: "Popular" },
+    { value: "rides", label: "Group Rides" },
 ]
 
 const todayFormat = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" })
@@ -43,6 +45,9 @@ export default function CommunityPage() {
     const [deleting, setDeleting] = useState({ open: false })
 
     useEffect(() => {
+        // The Group Rides tab loads its own list.
+        if (sort === "rides") return
+
         let cancelled = false
 
         fetchPostPage(sort, 1)
@@ -226,7 +231,7 @@ export default function CommunityPage() {
                     {notice}
                 </p>
 
-                <div role="group" aria-label="Sort posts" className="flex gap-1 border-b border-white/10">
+                <div role="group" aria-label="What to show" className="flex gap-1 border-b border-white/10">
                     {TABS.map((tab) => (
                         <button
                             key={tab.value}
@@ -244,7 +249,7 @@ export default function CommunityPage() {
                     ))}
                 </div>
 
-                {feed}
+                {sort === "rides" ? <GroupRides currentUser={user} /> : feed}
             </div>
 
             <aside aria-label="More from RideHub">
