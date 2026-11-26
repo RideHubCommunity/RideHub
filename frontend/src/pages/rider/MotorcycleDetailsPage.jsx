@@ -13,19 +13,13 @@ import { Button } from "@/components/ui/button"
 
 
 import { formatDate, formatKm, formatMoney } from "@/lib/format"
+import { sortRecords } from "@/lib/maintenance"
 import { describeDue, reminderUrgency } from "@/lib/reminders"
 
 const panelLinkClass = "text-xs text-[#a1a1a1] underline-offset-4 hover:text-[#e8e5dc] hover:underline"
 
 const outlineButtonClass = "rounded-none border-white/20 bg-transparent hover:bg-white/10 hover:text-white"
 const redButtonClass = "rounded-none bg-[#842830] text-white hover:bg-[#9b303a]"
-
-// Newest service first, the same order the backend uses.
-function sortRecords(records) {
-    return [...records].sort(
-        (a, b) => b.service_date.localeCompare(a.service_date) || b.id - a.id
-    )
-}
 
 const URGENCY_LABELS = {
     overdue: { text: "Overdue", className: "text-[#e0787f]" },
@@ -297,7 +291,7 @@ export default function MotorcycleDetailsPage() {
             />
             <MaintenanceRecordDialog
                 {...dialogProps("record")}
-                motorcycle={motorcycle}
+                motorcycles={[motorcycle]}
                 onSaved={(record) => updateDetails({ records: sortRecords([record, ...records]) })}
             />
             <DeleteMotorcycleDialog

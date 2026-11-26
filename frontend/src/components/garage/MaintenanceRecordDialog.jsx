@@ -3,49 +3,66 @@ import { useState } from "react"
 import { api, getErrorMessage } from "@/api/client"
 import FormDialog from "@/components/common/FormDialog"
 import FormField from "@/components/forms/FormField"
+import SelectField from "@/components/forms/SelectField"
 import { Button } from "@/components/ui/button"
 import { todayDateString } from "@/lib/format"
+import { COMMON_SERVICES } from "@/lib/maintenance"
 
-// Suggestions for the service type. The backend accepts any text (so riders can still type something that is not on the list)
-const COMMON_SERVICES = [
-    "Oil & filter change",
-    "Chain clean & lube",
-    "Chain & sprockets replacement",
-    "Brake fluid replacement",
-    "Brake pads replacement",
-    "Tire replacement",
-    "Coolant change",
-    "Valve clearance check",
-    "Battery replacement",
-    "Annual inspection",
-]
+// Start from the record being edited, or from the defaults for a new one (a chosen bike and service type, e.g. when recording work for a reminder)
+function toForm(record, motorcycles, defaults) {
+    if (record) {
+        return {
+            motorcycleId: String(record.motorcycle_id),
+            serviceType: record.service_type,
+            serviceDate: record.service_date,
+            mileage: record.mileage != null ? String(record.mileage) : "",
+            cost: record.cost != null ? String(record.cost) : "",
+            notes: record.notes ?? "",
+        }
+    }
 
-// Only send the optional fields that were filled in.
-function buildRecord(form) {
+    const motorcycleId = String(defaults?.motorcycleId ?? motorcycles[0].id)
+    const bike = motorcycles.find((item) => String(item.id) === motorcycleId)
+    return {
+        motorcycleId,
+        serviceType: defaults?.serviceType ?? "",
+        serviceDate: todayDateString(),
+        mileage: bike ? String(bike.mileage) : "",
+        cost: "",
+        notes: "",
+    }
+}
+
+function buildRecord(form, isEdit) {
     const record = {
         service_type: form.serviceType.trim(),
         service_date: form.serviceDate,
     }
-    if (form.mileage !== "") record.mileage = Number(form.mileage)
-    if (form.cost !== "") record.cost = Number(form.cost)
+    const optionalFields = {
+        mileage: form.mileage === "" ? null : Number(form.mileage),
+        cost: form.cost === "" ? null : Number(form.cost),
+        notes: form.notes.trim() || null,
+    }
 
-    const notes = form.notes.trim()
-    if (notes) record.notes = notes
-
+    // New records leave empty fields out. Edits send null, which clears an old value.
+    for (const [field, value] of Object.entries(optionalFields)) {
+        if (value !== null || isEdit) {
+            record[field] = value
+        }
+    }
     return record
 }
 
-function MaintenanceRecordForm({ motorcycle, onSaved }) {
+function MaintenanceRecordForm({ motorcycles, record, defaults, onSaved }) {
+    const isEdit = Boolean(record)
     const today = todayDateString()
-    const [form, setForm] = useState({
-        serviceType: "",
-        serviceDate: today,
-        mileage: String(motorcycle.mileage),
-        cost: "",
-        notes: "",
-    })
+    const [form, setForm] = useState(() => toForm(record, motorcycles, defaults))
     const [error, setError] = useState("")
     const [saving, setSaving] = useState(false)
+
+    const chosenBike = motorcycles.find((bike) => String(bike.id) === form.motorcycleId)
+    // Records can't move to another bike, so only new records with several bikes get a choice.
+    const canChooseBike = !isEdit && motorcycles.length > 1
 
     function updateField(event) {
         const { name, value } = event.target
@@ -58,10 +75,10 @@ function MaintenanceRecordForm({ motorcycle, onSaved }) {
         setSaving(true)
 
         try {
-            const response = await api.post(
-                `/motorcycles/${motorcycle.id}/maintenance`,
-                buildRecord(form)
-            )
+            const body = buildRecord(form, isEdit)
+            const response = isEdit
+                ? await api.put(`/maintenance/${record.id}`, body)
+                : await api.post(`/motorcycles/${form.motorcycleId}/maintenance`, body)
             onSaved(response.data)
         } catch (err) {
             setError(getErrorMessage(err))
@@ -71,15 +88,35 @@ function MaintenanceRecordForm({ motorcycle, onSaved }) {
 
     return (
         <form onSubmit={handleSubmit} className="grid gap-5 sm:grid-cols-2">
-            <p className="text-sm text-[#b8b7b2] sm:col-span-2">
-                For your {motorcycle.year} {motorcycle.make} {motorcycle.model}
-            </p>
+            {canChooseBike ? (
+                <SelectField
+                    id="record-motorcycle"
+                    name="motorcycleId"
+                    label="Motorcycle"
+                    required
+                    className="sm:col-span-2"
+                    value={form.motorcycleId}
+                    onChange={updateField}
+                >
+                    {motorcycles.map((bike) => (
+                        <option key={bike.id} value={bike.id}>
+                            {bike.year} {bike.make} {bike.model}
+                        </option>
+                    ))}
+                </SelectField>
+            ) : (
+                chosenBike && (
+                    <p className="text-sm text-[#b8b7b2] sm:col-span-2">
+                        For your {chosenBike.year} {chosenBike.make} {chosenBike.model}
+                    </p>
+                )
+            )}
 
             <FormField
                 id="service-type"
                 name="serviceType"
                 label="Service type"
-                list="service-type-options"
+                list="record-service-options"
                 placeholder="Choose or type a service"
                 maxLength={150}
                 required
@@ -88,7 +125,7 @@ function MaintenanceRecordForm({ motorcycle, onSaved }) {
                 onChange={updateField}
             />
             {/* The browser shows these as suggestions under the field. */}
-            <datalist id="service-type-options">
+            <datalist id="record-service-options">
                 {COMMON_SERVICES.map((service) => (
                     <option key={service} value={service} />
                 ))}
@@ -155,9 +192,21 @@ function MaintenanceRecordForm({ motorcycle, onSaved }) {
     )
 }
 
-export default function MaintenanceRecordDialog({ open, onOpenChange, motorcycle, onSaved }) {
-    function handleSaved(record) {
-        onSaved(record)
+// Adds a maintenance record, or edits one when `record` is given
+
+// motorcycles lists the bikes to choose from; with one bike there's no dropdown
+
+// defaults can pre-fill a new record: { motorcycleId, serviceType }.
+export default function MaintenanceRecordDialog({
+    open,
+    onOpenChange,
+    motorcycles,
+    record,
+    defaults,
+    onSaved,
+}) {
+    function handleSaved(saved) {
+        onSaved(saved)
         onOpenChange(false)
     }
 
@@ -166,10 +215,15 @@ export default function MaintenanceRecordDialog({ open, onOpenChange, motorcycle
             open={open}
             onOpenChange={onOpenChange}
             eyebrow="Completed work"
-            title="Add maintenance record"
+            title={record ? "Edit maintenance record" : "Add maintenance record"}
             description="Service type and date are required."
         >
-            <MaintenanceRecordForm motorcycle={motorcycle} onSaved={handleSaved} />
+            <MaintenanceRecordForm
+                motorcycles={motorcycles}
+                record={record}
+                defaults={defaults}
+                onSaved={handleSaved}
+            />
         </FormDialog>
     )
 }
