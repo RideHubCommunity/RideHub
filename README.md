@@ -4,6 +4,8 @@ RideHub is a motorcycle platform for riders and motorcycle shops. Riders share p
 
 We designed the website in Figma first: [RideHub in Figma](https://www.figma.com/files/team/1685870944551408747/folder/661587566?fuid=1685870943181752353)
 
+Where the finished website differs from the design is explained in [DESIGN-NOTES.md](DESIGN-NOTES.md).
+
 The project has three parts: a SQL Server database, a FastAPI backend in the RideHub folder, and a React frontend in the frontend folder.
 
 ## Running with Docker
