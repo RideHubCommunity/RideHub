@@ -1,0 +1,112 @@
+import { LogOut } from "lucide-react"
+import { Link, NavLink, useNavigate } from "react-router-dom"
+
+import { useAuth } from "@/auth/authContext"
+import Logo from "@/components/brand/Logo"
+import {
+  EXPLORE_LINKS,
+  SETTINGS_LINK,
+  memberSectionFor,
+} from "@/components/layout/memberNavigation"
+
+const linkClass = ({ isActive }) =>
+  `flex items-center gap-3 border-l-2 px-4 py-2.5 text-sm transition-colors ${
+    isActive
+      ? "border-[#a5444c] bg-white/5 text-[#e8e5dc]"
+      : "border-transparent text-[#a1a1a1] hover:bg-white/5 hover:text-[#e8e5dc]"
+  }`
+
+// "Giorgi Beridze" -> "GB". An email falls back to its first two parts
+function initialsOf(name) {
+  return name
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("")
+}
+
+function NavSection({ title, links, onNavigate }) {
+  return (
+    <div>
+      <p className="px-4 pb-2 text-[10px] font-semibold uppercase tracking-[0.25em] text-[#6f6f6f]">
+        {title}
+      </p>
+      <ul className="grid gap-0.5">
+        {links.map(({ label, to, Icon }) => (
+          <li key={to}>
+            {/* `end` stops "Overview" (/rider) from also lighting up on /rider/garage. */}
+            <NavLink to={to} end onClick={onNavigate} className={linkClass}>
+              <Icon aria-hidden="true" className="size-4 shrink-0" />
+              {label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+// The sidebar content. MemberLayout shows it as a fixed column on wide screens and inside a drawer on small ones. onNavigate closes the drawer.
+export default function MemberSidebar({ profileName, onNavigate }) {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+  const section = memberSectionFor(user.role)
+  const name = profileName ?? user.email
+
+  async function handleLogout() {
+    onNavigate?.()
+    // Leave member pages first, so they don't redirect to /login on the way out
+    navigate("/")
+    await logout()
+  }
+
+  return (
+    <div className="flex h-full flex-col gap-8 py-6">
+      <Link
+        to="/"
+        aria-label="RideHub home"
+        onClick={onNavigate}
+        className="mx-4 inline-flex focus-visible:outline-2 focus-visible:outline-offset-4"
+      >
+        <Logo size="sm" />
+      </Link>
+
+      <nav aria-label="Member navigation" className="grid gap-8">
+        <NavSection title="Explore" links={EXPLORE_LINKS} onNavigate={onNavigate} />
+        <NavSection title={section.title} links={section.links} onNavigate={onNavigate} />
+      </nav>
+
+      <div className="mt-auto grid gap-1 border-t border-white/10 pt-4">
+        <div className="flex items-center gap-3 px-4 py-2">
+          <span
+            aria-hidden="true"
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-white/10 text-xs font-semibold"
+          >
+            {initialsOf(name)}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">{name}</p>
+            <p className="truncate text-xs text-[#8a8a8a]">
+              {user.role === "shop" ? "Mechanic shop" : "Rider"}
+            </p>
+          </div>
+        </div>
+
+        <NavLink to={SETTINGS_LINK.to} end onClick={onNavigate} className={linkClass}>
+          <SETTINGS_LINK.Icon aria-hidden="true" className="size-4 shrink-0" />
+          {SETTINGS_LINK.label}
+        </NavLink>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex items-center gap-3 border-l-2 border-transparent px-4 py-2.5 text-left text-sm text-[#a1a1a1] transition-colors hover:bg-white/5 hover:text-[#e8e5dc]"
+        >
+          <LogOut aria-hidden="true" className="size-4 shrink-0" />
+          Log out
+        </button>
+      </div>
+    </div>
+  )
+}

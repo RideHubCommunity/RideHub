@@ -12,8 +12,7 @@ export default function ProtectedRoute({ role }) {
 
   if (status === "checking") {
     return (
-      <p role="status" className="px-5 py-20 text-center text-[#a1a1a1]">
-        Checking your session…
+        <p role="status" className="min-h-screen bg-[#090909] px-5 py-20 text-center text-[#a1a1a1]">        Checking your session…
       </p>
     )
   }
