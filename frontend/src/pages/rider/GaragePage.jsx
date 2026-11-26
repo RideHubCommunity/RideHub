@@ -2,7 +2,7 @@ import { Bike, Plus } from "lucide-react"
 import { useEffect, useState } from "react"
 
 import { api, getErrorMessage } from "@/api/client"
-import AddMotorcycleDialog from "@/components/garage/AddMotorcycleDialog"
+import MotorcycleFormDialog from "@/components/garage/MotorcycleFormDialog"
 import MotorcycleCard from "@/components/garage/MotorcycleCard"
 import { Button } from "@/components/ui/button"
 
@@ -112,7 +112,7 @@ export default function GaragePage() {
                 )}
             </div>
 
-            <AddMotorcycleDialog open={dialogOpen} onOpenChange={setDialogOpen} onAdded={handleAdded} />
+            <MotorcycleFormDialog open={dialogOpen} onOpenChange={setDialogOpen} onSaved={handleAdded} />            
         </section>
     )
 }
