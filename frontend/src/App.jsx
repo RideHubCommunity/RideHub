@@ -28,6 +28,8 @@ import AppointmentsPage from "@/pages/rider/AppointmentsPage";
 import BookingRequestsPage from "@/pages/workshop/BookingRequestsPage";
 import CompletedJobsPage from "@/pages/workshop/CompletedJobsPage";
 import ServicesPage from "@/pages/workshop/ServicesPage";
+import SchedulePage from "@/pages/workshop/SchedulePage";
+import WorkshopOverviewPage from "@/pages/workshop/WorkshopOverviewPage";
 import FindMechanicPage from "@/pages/shared/FindMechanicPage"
 import RideDetailsPage from "@/pages/rider/RideDetailsPage"
 import RideFormPage from "@/pages/rider/RideFormPage"
@@ -84,6 +86,8 @@ const MEMBER_PAGES = {
   "/workshop/bookings": <BookingRequestsPage />,
   "/workshop/completed": <CompletedJobsPage />,
   "/workshop/services": <ServicesPage />,
+  "/workshop": <WorkshopOverviewPage />,
+  "/workshop/schedule": <SchedulePage />,
 }
 
 function memberRoutes(links) {
