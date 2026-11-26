@@ -143,23 +143,6 @@ npm run dev
 
 Then open http://localhost:5173.
 
-## After you pull new code
-
-A teammate may have changed the database tables or added packages. Run these commands before starting. If nothing changed, they do nothing.
-
-In the backend terminal, after activating .venv and setting PYTHONPATH:
-
-```powershell
-pip install -r requirements-dev.txt
-alembic upgrade head
-```
-
-In the frontend terminal, inside the frontend folder:
-
-```powershell
-npm install
-```
-
 ## If something goes wrong
 
 - Activating .venv says "running scripts is disabled on this system". Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, then try again.
