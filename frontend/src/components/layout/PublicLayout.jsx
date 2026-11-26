@@ -1,7 +1,7 @@
 import { Outlet } from "react-router-dom"
 import PublicHeader from "@/components/layout/PublicHeader"
 
-export default function PublicLayout() {
+export default function PublicLayout({ padded = false }) {
   return (
     <div className="min-h-screen bg-[#090909] text-[#e8e5dc]">
       {/* Let keyboard users jump past the navigation. */}
@@ -14,7 +14,7 @@ export default function PublicLayout() {
 
       <PublicHeader />
 
-      <main id="main-content" tabIndex={-1}>
+      <main id="main-content" tabIndex={-1} className={padded ? "px-5 py-12 lg:px-8" : undefined}>
         <Outlet />
       </main>
     </div>

@@ -5,6 +5,7 @@ import ProtectedRoute from "@/auth/ProtectedRoute"
 import { useAuth } from "@/auth/authContext"
 
 import MemberLayout from "@/components/layout/MemberLayout"
+import AdaptiveLayout from "@/components/layout/AdaptiveLayout"
 import {
   RIDER_LINKS,
   SETTINGS_LINK,
@@ -23,6 +24,7 @@ import MotorcycleDetailsPage from "@/pages/rider/MotorcycleDetailsPage"
 
 import JournalPage from "@/pages/rider/JournalPage"
 import MaintenancePage from "@/pages/rider/MaintenancePage"
+import FindMechanicPage from "@/pages/shared/FindMechanicPage"
 import RideDetailsPage from "@/pages/rider/RideDetailsPage"
 import RideFormPage from "@/pages/rider/RideFormPage"
 
@@ -92,12 +94,16 @@ export default function App() {
           {/* Public pages: top header. */}
           <Route element={<PublicLayout />}>
             <Route index element={<HomePage />} />
-            <Route path="community" element={<PagePlaceholder title="The Community" />} />
-            <Route path="mechanics" element={<PagePlaceholder title="Find a Mechanic" />} />
-            <Route path="marketplace" element={<PagePlaceholder title="Marketplace" />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
             <Route path="*" element={<NotFoundPage />} />
+          </Route>
+
+          {/* Open to everyone: public header for visitors, sidebar for members. */}
+          <Route element={<AdaptiveLayout />}>
+            <Route path="community" element={<PagePlaceholder title="The Community" />} />
+            <Route path="mechanics" element={<FindMechanicPage />} />
+            <Route path="marketplace" element={<PagePlaceholder title="Marketplace" />} />
           </Route>
 
           {/* Member pages: sidebar layout. The outer check needs any login;

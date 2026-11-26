@@ -62,7 +62,7 @@ const DETAIL_PAGE_TITLES = [{ pattern: /^\/rider\/garage\/[^/]+$/, title: "Motor
 
 // The top bar shows the name of the member page at the current address.
 export function pageTitleFor(pathname) {
-  const allLinks = [...RIDER_LINKS, ...SHOP_LINKS, ...SHARED_LINKS, SETTINGS_LINK]
+    const allLinks = [...EXPLORE_LINKS, ...RIDER_LINKS, ...SHOP_LINKS, ...SHARED_LINKS, SETTINGS_LINK]
   const link = allLinks.find((item) => item.to === pathname)
   if (link) return link.label
 
