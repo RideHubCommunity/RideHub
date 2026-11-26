@@ -27,7 +27,7 @@ import {
   ]
   
   export const RIDER_LINKS = [
-    { label: "Overview", to: "/rider", Icon: LayoutDashboard },
+    { label: "Overview", to: "/rider", Icon: LayoutDashboard, end: true },    
     { label: "My Garage", to: "/rider/garage", Icon: Bike },
     { label: "Riding Journal", to: "/rider/journal", Icon: BookOpen },
     { label: "Maintenance", to: "/rider/maintenance", Icon: Cog },
@@ -37,7 +37,7 @@ import {
   ]
   
   export const SHOP_LINKS = [
-    { label: "Overview", to: "/workshop", Icon: LayoutDashboard },
+    { label: "Overview", to: "/workshop", Icon: LayoutDashboard, end: true },    
     { label: "Booking Requests", to: "/workshop/bookings", Icon: Inbox },
     { label: "Schedule", to: "/workshop/schedule", Icon: CalendarDays },
     { label: "Services & Availability", to: "/workshop/services", Icon: ClipboardList },
@@ -57,8 +57,14 @@ import {
       : { title: "Personal", links: [...RIDER_LINKS, ...SHARED_LINKS] }
   }
   
-  // The top bar shows the name of the member link that matches the address
-  export function pageTitleFor(pathname) {
-    const allLinks = [...RIDER_LINKS, ...SHOP_LINKS, ...SHARED_LINKS, SETTINGS_LINK]
-    return allLinks.find((link) => link.to === pathname)?.label ?? "RideHub"
-  }
+  // Pages that aren't in the sidebar but still need a title in the top bar.
+const DETAIL_PAGE_TITLES = [{ pattern: /^\/rider\/garage\/[^/]+$/, title: "Motorcycle Details" }]
+
+// The top bar shows the name of the member page at the current address.
+export function pageTitleFor(pathname) {
+  const allLinks = [...RIDER_LINKS, ...SHOP_LINKS, ...SHARED_LINKS, SETTINGS_LINK]
+  const link = allLinks.find((item) => item.to === pathname)
+  if (link) return link.label
+
+  return DETAIL_PAGE_TITLES.find(({ pattern }) => pattern.test(pathname))?.title ?? "RideHub"
+}

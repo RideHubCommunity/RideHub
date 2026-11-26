@@ -19,6 +19,8 @@ import RegisterPage from "@/pages/auth/RegisterPage"
 
 import GaragePage from "@/pages/rider/GaragePage"
 
+import MotorcycleDetailsPage from "@/pages/rider/MotorcycleDetailsPage"
+
 import LoginPage from "@/pages/auth/LoginPage"
 
 // Temporary destinations let us check navigation before building each feature.
@@ -66,6 +68,7 @@ function MemberPlaceholder({ title }) {
 const MEMBER_PAGES = {
   "/rider/garage": <GaragePage />,
 }
+
 function memberRoutes(links) {
   return links.map(({ label, to }) => (
     <Route key={to} path={to} element={MEMBER_PAGES[to] ?? <MemberPlaceholder title={label} />} />
@@ -94,7 +97,10 @@ export default function App() {
               the inner checks limit each group to one account type. */}
           <Route element={<ProtectedRoute />}>
             <Route element={<MemberLayout />}>
-              <Route element={<ProtectedRoute role="rider" />}>{memberRoutes(RIDER_LINKS)}</Route>
+            <Route element={<ProtectedRoute role="rider" />}>
+                {memberRoutes(RIDER_LINKS)}
+                <Route path="/rider/garage/:id" element={<MotorcycleDetailsPage />} />
+              </Route>              
               <Route element={<ProtectedRoute role="shop" />}>{memberRoutes(SHOP_LINKS)}</Route>
               {memberRoutes([...SHARED_LINKS, SETTINGS_LINK])}
             </Route>

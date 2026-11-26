@@ -33,10 +33,11 @@ function NavSection({ title, links, onNavigate }) {
         {title}
       </p>
       <ul className="grid gap-0.5">
-        {links.map(({ label, to, Icon }) => (
+      {links.map(({ label, to, Icon, end }) => (
           <li key={to}>
-            {/* `end` stops "Overview" (/rider) from also lighting up on /rider/garage. */}
-            <NavLink to={to} end onClick={onNavigate} className={linkClass}>
+            {/* Only Overview sets `end`, so it doesn't light up on every page below it.
+                My Garage stays lit on a motorcycle's details page. */}
+            <NavLink to={to} end={end} onClick={onNavigate} className={linkClass}>
               <Icon aria-hidden="true" className="size-4 shrink-0" />
               {label}
             </NavLink>
