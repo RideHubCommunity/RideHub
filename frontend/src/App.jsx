@@ -36,6 +36,7 @@ import CommunityPage from "@/pages/shared/CommunityPage";
 import MarketplacePage from "@/pages/shared/MarketplacePage";
 import MyListingsPage from "@/pages/shared/MyListingsPage";
 import MessagesPage from "@/pages/shared/MessagesPage";
+import SettingsPage from "@/pages/shared/SettingsPage";
 import SavedItemsPage from "@/pages/shared/SavedItemsPage";
 import RideDetailsPage from "@/pages/rider/RideDetailsPage"
 import RideFormPage from "@/pages/rider/RideFormPage"
@@ -88,6 +89,7 @@ const MEMBER_PAGES = {
   "/saved": <SavedItemsPage />,
   "/my-listings": <MyListingsPage />,
   "/messages": <MessagesPage />,
+  "/settings": <SettingsPage />,
 }
 
 function memberRoutes(links) {
