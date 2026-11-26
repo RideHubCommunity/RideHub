@@ -59,7 +59,8 @@ def _open_slots(day: date | None = None):
     )
 
     statement = select(AvailabilitySlot).where(
-        AvailabilitySlot.is_available.is_(True),
+        # SQL Server has no "IS 1"; == becomes "= 1", which every database accepts.
+        AvailabilitySlot.is_available == True,  # noqa: E712
         AvailabilitySlot.start_time > datetime.now(timezone.utc),
         ~reserved,
     )
