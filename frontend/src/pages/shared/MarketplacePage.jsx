@@ -349,7 +349,7 @@ export default function MarketplacePage() {
                 {...dialogProps("details")}
                 listing={shown}
                 isOwn={shown != null && shown.seller_id === userId}
-                canManage={user?.role === "rider"}
+                canManage
                 saved={shown != null && savedIds.has(shown.id)}
                 saving={shown != null && savingId === shown.id}
                 onToggleSave={toggleSave}

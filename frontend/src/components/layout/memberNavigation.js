@@ -32,8 +32,6 @@ import {
     { label: "Riding Journal", to: "/rider/journal", Icon: BookOpen },
     { label: "Maintenance", to: "/rider/maintenance", Icon: Cog },
     { label: "Appointments", to: "/rider/appointments", Icon: CalendarDays },
-    { label: "Saved Items", to: "/saved", Icon: Bookmark },
-    { label: "My Listings", to: "/my-listings", Icon: Tag },
   ]
   
   export const SHOP_LINKS = [
@@ -46,7 +44,12 @@ import {
   ]
   
   // Pages every logged-in account has
-  export const SHARED_LINKS = [{ label: "Messages", to: "/messages", Icon: MessageSquare }]
+  // Pages every logged-in account has. The Figma shows them for riders and mechanics alike.
+  export const SHARED_LINKS = [
+    { label: "Messages", to: "/messages", Icon: MessageSquare },
+    { label: "Saved Items", to: "/saved", Icon: Bookmark },
+    { label: "My Listings", to: "/my-listings", Icon: Tag },
+  ]
   
   export const SETTINGS_LINK = { label: "Settings", to: "/settings", Icon: Settings }
   
