@@ -9,22 +9,14 @@ import {
   memberSectionFor,
 } from "@/components/layout/memberNavigation"
 
+import { initialsOf } from "@/lib/names"
+
 const linkClass = ({ isActive }) =>
   `flex items-center gap-3 border-l-2 px-4 py-2.5 text-sm transition-colors ${
     isActive
       ? "border-[#a5444c] bg-white/5 text-[#e8e5dc]"
       : "border-transparent text-[#a1a1a1] hover:bg-white/5 hover:text-[#e8e5dc]"
   }`
-
-// "Giorgi Beridze" -> "GB". An email falls back to its first two parts
-function initialsOf(name) {
-  return name
-    .split(/[\s@.]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join("")
-}
 
 function NavSection({ title, links, onNavigate }) {
   return (

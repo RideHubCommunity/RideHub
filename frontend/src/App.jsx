@@ -25,6 +25,8 @@ import MotorcycleDetailsPage from "@/pages/rider/MotorcycleDetailsPage"
 import JournalPage from "@/pages/rider/JournalPage"
 import MaintenancePage from "@/pages/rider/MaintenancePage"
 import AppointmentsPage from "@/pages/rider/AppointmentsPage";
+import BookingRequestsPage from "@/pages/workshop/BookingRequestsPage";
+import CompletedJobsPage from "@/pages/workshop/CompletedJobsPage";
 import FindMechanicPage from "@/pages/shared/FindMechanicPage"
 import RideDetailsPage from "@/pages/rider/RideDetailsPage"
 import RideFormPage from "@/pages/rider/RideFormPage"
@@ -78,6 +80,8 @@ const MEMBER_PAGES = {
   "/rider/journal": <JournalPage />,
   "/rider/maintenance": <MaintenancePage />,
   "/rider/appointments": <AppointmentsPage />,
+  "/workshop/bookings": <BookingRequestsPage />,
+  "/workshop/completed": <CompletedJobsPage />,
 }
 
 function memberRoutes(links) {
