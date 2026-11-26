@@ -12,8 +12,9 @@ services:
       MSSQL_PID: Express
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Copy .env.example to .env and set MSSQL_SA_PASSWORD}
     ports:
-      # Only needed to look at the data with SSMS (server: localhost,14330).
-      - "14330:1433"
+      # Only needed to look at the data with SSMS (server: localhost,14330)
+      # 127.0.0.1 means only this computer can connect, not others on the same network.
+      - "127.0.0.1:14330:1433"
     volumes:
       # Keeps the data when the containers stop or are rebuilt.
       - sqlserver-data:/var/opt/mssql
@@ -34,19 +35,25 @@ services:
       DB_USERNAME: sa
       DB_PASSWORD: ${MSSQL_SA_PASSWORD}
     ports:
-      # Only needed for the API docs at http://localhost:8000/docs.
-      - "8000:8000"
+      # Only needed for the API docs at http://localhost:8000/docs (this computer only).
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy
 
-  # The website, served by Caddy at http://localhost:8080.
+  # The website, served by Caddy at https://localhost:8443.
   frontend:
     build: ./frontend
     ports:
-      - "8080:80"
+      # http://localhost:8080 redirects to https://localhost:8443.
+      - "8080:8080"
+      - "8443:8443"
+    volumes:
+      # Keeps Caddy's local certificate authority, so the certificate stays the same after rebuilds.
+      - caddy-data:/data
     depends_on:
       - backend
 
 volumes:
   sqlserver-data:
+  caddy-data:
