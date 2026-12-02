@@ -115,6 +115,16 @@ npm test
 
 Docker and a running backend are not required for these tests.
 
+
+To measure the code coverage:
+
+```sh
+npm run test:coverage
+```
+
+In our last run, the unit and component tests covered 57.5% of the frontend code (lines)
+
+
 To run a specific test file:
 
 ```sh
@@ -287,3 +297,16 @@ established.
   workflows not included in the automated suite should
   still be verified using the manual testing instructions
   above.
+
+### Backend tests
+
+The backend has 35 pytest tests in RideHub/tests. They run the real FastAPI app against a temporary in-memory database, so SQL Server doesn't need to be running. In our last run all 35 passed and they cover 94% of the backend code.
+
+Run them in the RideHub backend folder, with the virtual environment active:
+
+```powershell
+pip install -r requirements-dev.txt
+pytest --cov=app --cov-report=term-missing
+```
+
+The TOTAL line at the end of the report shows the coverage percentage
