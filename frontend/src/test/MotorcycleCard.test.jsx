@@ -92,7 +92,7 @@ describe("MotorcycleCard", () => {
 
     expect(
       screen.getByText(
-        `${motorcycle.mileage.toLocaleString()} km`
+        `${motorcycle.mileage.toLocaleString()} km`.replace(/\s+/g, " ")
       )
     ).toBeInTheDocument()
   })
@@ -118,7 +118,7 @@ describe("MotorcycleCard", () => {
 
     expect(
       screen.getByText(
-        `${mileage.toLocaleString()} km`
+        `${mileage.toLocaleString()} km`.replace(/\s+/g, " ")
       )
     ).toBeInTheDocument()
   })
