@@ -19,6 +19,12 @@ All demo accounts use the password `Password123!`
 - After a refresh, you are still logged in. After logging out, you are back on the landing page.
 - In Settings, you can change the display name, the email and the password. Deleting an account works too, but only try it with an account you created for testing.
 
+## Email notifications (Mailpit at http://localhost:8025)
+
+- Log in as ugur@ridehub.test and book a service at Moto Garage Tbilisi. Mailpit shows "New booking request" sent to garage@ridehub.test, with Ugur's bike, the service, the time in Tbilisi time and his notes. Replying to it goes to ugur@ridehub.test.
+- Log in as garage@ridehub.test and confirm the request. Mailpit shows "Confirmed" sent to ugur@ridehub.test. Declining a request sends "Declined" instead, and completing a job sends "is ready" with the final cost and mileage.
+- Cancelling an appointment as the rider sends no email.
+
 ## Riders (log in as giorgi@ridehub.test)
 
 - The Overview shows the "Needs attention" box, the motorcycles, the service bar, recent messages and marketplace activity.

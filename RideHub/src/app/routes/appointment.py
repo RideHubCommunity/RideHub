@@ -1,8 +1,9 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, BackgroundTasks, Query, Response, status
 
 from app.core.dependencies import CurrentRider, CurrentShop, CurrentUser, DbSession
+from app.core.email import Email, send_email
 from app.routes.common import PAGINATED_RESPONSE, ResourceId, errors
 from app.schemas.appointment import (
     AppointmentCreate,
@@ -11,9 +12,16 @@ from app.schemas.appointment import (
     AppointmentStatusUpdate,
 )
 from app.services import appointment as service
+from app.services import notifications
 
 
 router = APIRouter(prefix="/appointments", tags=["Appointments"])
+
+
+def _queue(background_tasks: BackgroundTasks, email: Email | None) -> None:
+    # Sent after the response, so SMTP never slows down or breaks the request.
+    if email is not None:
+        background_tasks.add_task(send_email, email)
 
 
 @router.post(
@@ -22,8 +30,15 @@ router = APIRouter(prefix="/appointments", tags=["Appointments"])
     status_code=status.HTTP_201_CREATED,
     responses=errors(400, 401, 403, 404, 409),
 )
-def create_appointment(body: AppointmentCreate, rider: CurrentRider, db: DbSession):
-    return service.create_appointment(db, rider, body)
+def create_appointment(
+    body: AppointmentCreate,
+    rider: CurrentRider,
+    db: DbSession,
+    background_tasks: BackgroundTasks,
+):
+    appointment = service.create_appointment(db, rider, body)
+    _queue(background_tasks, notifications.booking_requested(db, appointment))
+    return appointment
 
 
 # /me must be registered before /{id}.
@@ -63,6 +78,12 @@ def cancel_appointment(id: ResourceId, user: CurrentUser, db: DbSession):
     responses=errors(400, 401, 403, 404, 409),
 )
 def update_status(
-    id: ResourceId, body: AppointmentStatusUpdate, shop: CurrentShop, db: DbSession
+    id: ResourceId,
+    body: AppointmentStatusUpdate,
+    shop: CurrentShop,
+    db: DbSession,
+    background_tasks: BackgroundTasks,
 ):
-    return service.update_status(db, shop, id, body)
+    appointment = service.update_status(db, shop, id, body)
+    _queue(background_tasks, notifications.shop_responded(db, appointment))
+    return appointment

@@ -1,6 +1,8 @@
 import os
 import secrets
 from pathlib import Path
+from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -65,6 +67,32 @@ class Settings(BaseSettings):
     jwt_secret_key: SecretStr | None = None
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
+
+    # ---- Email notifications ----
+    # Off by default: emails are written to the log instead of being sent, so
+    # the app runs without a mail server. Docker Compose turns it on and points
+    # it at Mailpit (a fake inbox at http://localhost:8025).
+    email_enabled: bool = False
+    smtp_host: str = "localhost"
+    smtp_port: int = 1025
+    smtp_username: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    # "none" (Mailpit, local), "starttls" (port 587, e.g. Gmail) or "ssl" (port 465)
+    smtp_security: Literal["none", "starttls", "ssl"] = "none"
+    smtp_timeout_seconds: float = 10
+    email_from: str = "RideHub <no-reply@ridehub.test>"
+    # Used for the links inside emails and to show appointment times in local time.
+    frontend_url: str = "http://localhost:5173"
+    email_timezone: str = "Asia/Tbilisi"
+
+    @field_validator("email_timezone")
+    @classmethod
+    def _check_timezone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError):
+            raise ValueError(f"EMAIL_TIMEZONE {value!r} is not a known time zone, e.g. Asia/Tbilisi.")
+        return value
 
     @field_validator("jwt_secret_key", mode="before")
     @classmethod

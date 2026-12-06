@@ -1,6 +1,6 @@
 # The RideHub backend: FastAPI, plus Microsoft's ODBC driver to reach SQL Server.
 # Debian 12 ("bookworm"), because Microsoft publishes the ODBC driver for it.
-FROM python:3.12-slim-bookworm
+FROM python:3.15-slim-bookworm
 
 # Install ODBC Driver 18 from Microsoft's package repository.
 RUN apt-get update \

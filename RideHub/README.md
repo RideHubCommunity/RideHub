@@ -5,7 +5,7 @@ FastAPI + SQLAlchemy + SQL Server. Implements every endpoint in
 
 ## Quick start (Windows, from the project folder)
 
-Needs: Python 3.12+, SQL Server Express (instance `localhost\SQLEXPRESS`) and
+Needs: Python 3.15+, SQL Server Express (instance `localhost\SQLEXPRESS`) and
 "ODBC Driver 18 for SQL Server". No `.env` is required for that setup.
 
 ```powershell
@@ -24,8 +24,28 @@ Demo accounts (password `Password123!` for all):
 
 | Role | Emails |
 |---|---|
-| Riders | giorgi@ridehub.test, ana@ridehub.test, luka@ridehub.test, nino@ridehub.test, dato@ridehub.test |
+| Riders | giorgi@ridehub.test, ana@ridehub.test, luka@ridehub.test, nino@ridehub.test, dato@ridehub.test, ugur@ridehub.test |
 | Shops | garage@ridehub.test, saburtalo@ridehub.test, rustavi@ridehub.test |
+
+### Email notifications
+
+When a rider books, the shop gets an email; when the shop confirms, declines or
+completes the job, the rider gets one. Emails go out after the response (FastAPI
+background tasks), so a slow or broken mail server never blocks a booking;
+failures are logged. Code: `app/core/email.py` (SMTP) and
+`app/services/notifications.py` (the messages).
+
+By default (`EMAIL_ENABLED=false`) emails are only printed in the uvicorn log.
+To see them in an inbox locally, run Mailpit and turn emails on in `.env`:
+
+```powershell
+docker run -d -p 1025:1025 -p 8025:8025 axllent/mailpit
+# .env:  EMAIL_ENABLED=true
+```
+
+Then open http://localhost:8025. Settings for a real SMTP server are in `.env.example`.
+
+The demo photos (each bike is its actual model, listings show the part being sold) come from Wikimedia Commons; see `IMAGE-CREDITS.md`. `alembic upgrade head` also swaps them into databases seeded with the old random placeholder pictures.
 
 Fresh demo data later (wipes all rows): `$env:PYTHONPATH="src"; python -m app.seed --reset`
 

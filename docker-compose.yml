@@ -34,12 +34,31 @@ services:
       DB_TRUSTED_CONNECTION: "false"
       DB_USERNAME: sa
       DB_PASSWORD: ${MSSQL_SA_PASSWORD}
+      # Booking emails go to Mailpit, a fake inbox: open http://localhost:8025 to read them.
+      # To send real emails instead, set the SMTP_* values in .env (see .env.example).
+      EMAIL_ENABLED: "true"
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURITY: ${SMTP_SECURITY:-none}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-RideHub <no-reply@ridehub.test>}
+      FRONTEND_URL: https://localhost:8443
     ports:
       # Only needed for the API docs at http://localhost:8000/docs (this computer only).
       - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  # Catches every email the backend sends (nothing reaches real inboxes).
+  # Read them at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"
 
   # The website, served by Caddy at https://localhost:8443.
   frontend:

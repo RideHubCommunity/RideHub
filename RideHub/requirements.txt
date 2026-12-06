@@ -1,4 +1,4 @@
-# Same versions as the team's current .venv, plus JWT/password hashing.
+# Python 3.15. Same versions as the team's current .venv, plus JWT/password hashing.
 fastapi==0.156.8
 starlette==1.9.0
 uvicorn==0.54.0
@@ -7,8 +7,11 @@ pydantic-settings==2.16.1
 python-dotenv==1.2.4
 SQLAlchemy==2.1.5
 alembic==1.20.0
-pyodbc==5.3.0
+pyodbc==5.5.0
 
 # Auth (new)
 PyJWT==2.15.1
 pwdlib[argon2]==0.3.1
+
+# Time zones for appointment times in emails (Windows has no built-in tz database)
+tzdata==2026.6
