@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 import app.models  # noqa: F401  (registers every table)
 from app.core.auth import hash_password
 from app.core.database import Base
+from app.demo_images import AVATARS, LISTINGS, MOTORCYCLES, POSTS, SHOPS
 from app.models.appointment import Appointment, Review
 from app.models.community import Comment, Post, Reaction
 from app.models.group import Group, GroupMember
@@ -59,6 +60,39 @@ def _days_ago(now: datetime, days: int, hour: int = 12) -> datetime:
     return (now - timedelta(days=days)).replace(hour=hour, minute=0, second=0, microsecond=0)
 
 
+# ---------------------------------------------------------------- ugur
+
+UGUR_EMAIL = "ugur@ridehub.test"
+
+
+def add_ugur(db: Session, password_hash: str, now: datetime) -> User:
+    """Test rider Ugur: a fresh account with one bike and no history, ready to book."""
+    user = User(email=UGUR_EMAIL, password_hash=password_hash, role="rider",
+                created_at=_days_ago(now, 2))
+    db.add(user)
+    db.flush()
+    profile = RiderProfile(
+        user_id=user.id, display_name="Ugur", location="Tbilisi",
+        riding_experience="4 years", bio="Test account.",
+        profile_picture=AVATARS[UGUR_EMAIL],
+    )
+    db.add(profile)
+    db.flush()
+    db.add(Motorcycle(rider_id=profile.id, make="Yamaha", model="Tenere 700", year=2021,
+                      mileage=26400, image_url=MOTORCYCLES[("Yamaha", "Tenere 700")]))
+    db.flush()
+    return user
+
+
+def ensure_ugur(db: Session) -> bool:
+    """Add Ugur to a database that was seeded before he existed. True if added."""
+    if db.scalar(select(User.id).where(User.email == UGUR_EMAIL)) is not None:
+        return False
+    add_ugur(db, hash_password(PASSWORD), datetime.now(timezone.utc))
+    db.commit()
+    return True
+
+
 # ---------------------------------------------------------------- seed
 
 def seed(db: Session) -> dict:
@@ -74,7 +108,7 @@ def seed(db: Session) -> dict:
         profile = RiderProfile(
             user_id=user.id, display_name=name, location=location,
             riding_experience=experience, bio=bio,
-            profile_picture=f"https://i.pravatar.cc/300?u={email}",
+            profile_picture=AVATARS[email],
         )
         db.add(profile)
         db.flush()
@@ -88,7 +122,7 @@ def seed(db: Session) -> dict:
             user_id=user.id, business_name=name, location=location, phone=phone,
             business_hours=hours, supported_brands=brands, is_verified=verified,
             description=description,
-            image_url=f"https://picsum.photos/seed/{user.id}shop/800/500",
+            image_url=SHOPS[email],
         )
         db.add(profile)
         db.flush()
@@ -117,6 +151,8 @@ def seed(db: Session) -> dict:
         "rustavi@ridehub.test", "Rustavi Bike Works", "Rustavi", "+995 555 70 80 90",
         "Tue-Sun 11:00-20:00", "All brands", False,
         "Small friendly shop. Tyres, chains and quick fixes.", 30)
+
+    add_ugur(db, pw, now)
 
     riders = [giorgi, ana, luka, nino, dato]
     rider_users = [giorgi_u, ana_u, luka_u, nino_u, dato_u]
@@ -190,7 +226,7 @@ def seed(db: Session) -> dict:
     # ----- motorcycles --------------------------------------------------
     def bike(owner, make, model, year, mileage):
         row = Motorcycle(rider_id=owner.id, make=make, model=model, year=year, mileage=mileage,
-                         image_url=f"https://picsum.photos/seed/{make}{model}/800/500".replace(" ", ""))
+                         image_url=MOTORCYCLES[(make, model)])
         db.add(row)
         db.flush()
         return row
@@ -378,7 +414,8 @@ def seed(db: Session) -> dict:
         (giorgi_u, "Selling my old Akrapovic, check the marketplace.", 1, False),
     ]:
         post = Post(user_id=author.id, content=content,
-                    image_url=f"https://picsum.photos/seed/post{days_ago}/900/600" if image else None,
+                    image_url=next(url for start, url in POSTS.items() if content.startswith(start))
+                    if image else None,
                     created_at=_days_ago(now, days_ago, 15))
         db.add(post)
         posts.append(post)
@@ -428,7 +465,7 @@ def seed(db: Session) -> dict:
         listing = MarketplaceListing(seller_id=seller.id, title=title, price=Decimal(price),
                                      condition=condition, category=category, compatibility=compat,
                                      location=location, description=desc, status=status,
-                                     photo_url=f"https://picsum.photos/seed/item{len(listings)}/800/600",
+                                     photo_url=LISTINGS[title],
                                      created_at=_days_ago(now, days_ago, 10))
         db.add(listing)
         listings.append(listing)
@@ -484,6 +521,7 @@ ACCOUNTS = """
 Seeded accounts (password for all: Password123!)
   riders: giorgi@ridehub.test  ana@ridehub.test  luka@ridehub.test
           nino@ridehub.test    dato@ridehub.test
+          ugur@ridehub.test    (new test rider, one bike, no history)
   shops:  garage@ridehub.test     (Moto Garage Tbilisi, 3 mechanics)
           saburtalo@ridehub.test  (Saburtalo Moto Service, 2 mechanics)
           rustavi@ridehub.test    (Rustavi Bike Works, 1 mechanic)

@@ -12,7 +12,7 @@ def _login(client, email):
 def test_seed_data_works_through_the_api(client, engine):
     with Session(engine) as db:
         counts = seed(db)
-    assert counts["users"] == 8 and counts["appointments"] == 14
+    assert counts["users"] == 9 and counts["appointments"] == 14
 
     giorgi = _login(client, "giorgi@ridehub.test")
     garage = _login(client, "garage@ridehub.test")
@@ -50,7 +50,7 @@ def test_seed_data_works_through_the_api(client, engine):
     # reset wipes everything and seeding again works
     with Session(engine) as db:
         reset(db)
-        assert seed(db)["users"] == 8
+        assert seed(db)["users"] == 9
 
 
 def test_seed_migration_runs_inside_the_migration_transaction(engine):
@@ -79,4 +79,4 @@ def test_seed_migration_runs_inside_the_migration_transaction(engine):
     with engine.begin() as connection:
         assert migration.seed_if_empty(connection) is False
     with Session(engine) as db:
-        assert db.scalar(select(func.count(User.id))) == 8
+        assert db.scalar(select(func.count(User.id))) == 9

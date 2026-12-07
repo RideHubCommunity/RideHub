@@ -33,11 +33,11 @@ The first time, your browser warns about the certificate, because Caddy, the web
 docker compose cp frontend:/data/caddy/pki/authorities/local/root.crt "$env:USERPROFILE\Downloads\ridehub-local-ca.crt"
 ```
 
-The API docs are at http://localhost:8000/docs. To start over with an empty database, or after changing the password in .env, run `docker compose down -v`.
+The API docs are at http://localhost:8000/docs. Booking emails (shop gets new requests, rider gets the shop's answer) land in Mailpit at http://localhost:8025, so nothing reaches real inboxes. To start over with an empty database, or after changing the password in .env, run `docker compose down -v`.
 
 ## Running without Docker
 
-You need Git, Python 3.12, Node.js (LTS), SQL Server Express with the default SQLEXPRESS instance, and Microsoft ODBC Driver 18 for SQL Server.
+You need Git, Python 3.15, Node.js (LTS), SQL Server Express with the default SQLEXPRESS instance, and Microsoft ODBC Driver 18 for SQL Server.
 
 Start the backend from the repository folder:
 
@@ -71,7 +71,7 @@ If PowerShell refuses to activate .venv, run `Set-ExecutionPolicy -Scope Current
 
 Every demo account uses the password `Password123!`
 
-Riders: giorgi@ridehub.test, ana@ridehub.test, luka@ridehub.test, nino@ridehub.test and dato@ridehub.test
+Riders: giorgi@ridehub.test, ana@ridehub.test, luka@ridehub.test, nino@ridehub.test, dato@ridehub.test and ugur@ridehub.test (a fresh rider with one bike and no history)
 
 Shops: garage@ridehub.test, saburtalo@ridehub.test and rustavi@ridehub.test
 
