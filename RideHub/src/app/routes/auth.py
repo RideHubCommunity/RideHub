@@ -1,6 +1,10 @@
-from fastapi import APIRouter, status
+from typing import Annotated
 
+from fastapi import APIRouter, Cookie, Response, status
+
+from app.core.auth import REFRESH_COOKIE, REFRESH_COOKIE_PATH
 from app.core.dependencies import Auth, CurrentUser, DbSession
+from app.core.settings import settings
 from app.routes.common import errors
 from app.schemas.common import SuccessResponse
 from app.schemas.user import (
@@ -16,6 +20,28 @@ from app.services import user as user_service
 
 auth_router = APIRouter(prefix="/auth", tags=["Authentication"])
 users_router = APIRouter(prefix="/users", tags=["Users"])
+
+# The refresh token cookie, if the browser sent one.
+RefreshCookie = Annotated[str | None, Cookie(alias=REFRESH_COOKIE)]
+
+# httponly: JavaScript can't read the cookie, so an injected script can't steal it.
+# secure: the browser sends it only over HTTPS (browsers make an exception for http://localhost).
+# samesite="strict": other websites can't make the browser send it.
+COOKIE_OPTIONS = {
+    "path": REFRESH_COOKIE_PATH,
+    "httponly": True,
+    "secure": True,
+    "samesite": "strict",
+}
+
+
+def _set_refresh_cookie(response: Response, token: str) -> None:
+    response.set_cookie(
+        REFRESH_COOKIE,
+        token,
+        max_age=settings.refresh_token_expire_days * 24 * 60 * 60,
+        **COOKIE_OPTIONS,
+    )
 
 
 @auth_router.post(
@@ -33,8 +59,22 @@ def register(body: RegisterRequest, db: DbSession):
     response_model=TokenResponse,
     responses=errors(401),
 )
-def login(body: LoginRequest, db: DbSession):
-    return auth_service.login(db, body)
+def login(body: LoginRequest, db: DbSession, response: Response):
+    tokens, refresh_token = auth_service.login(db, body)
+    _set_refresh_cookie(response, refresh_token)
+    return tokens
+
+
+# Swaps the refresh cookie for a new access token and a new refresh cookie.
+@auth_router.post(
+    "/refresh",
+    response_model=TokenResponse,
+    responses=errors(401),
+)
+def refresh(db: DbSession, response: Response, refresh_token: RefreshCookie = None):
+    tokens, new_token = auth_service.refresh(db, refresh_token)
+    _set_refresh_cookie(response, new_token)
+    return tokens
 
 
 @auth_router.post(
@@ -42,8 +82,9 @@ def login(body: LoginRequest, db: DbSession):
     response_model=SuccessResponse,
     responses=errors(401),
 )
-def logout(auth: Auth, db: DbSession):
-    auth_service.logout(db, auth)
+def logout(auth: Auth, db: DbSession, response: Response, refresh_token: RefreshCookie = None):
+    auth_service.logout(db, auth, refresh_token)
+    response.delete_cookie(REFRESH_COOKIE, **COOKIE_OPTIONS)
     return SuccessResponse()
 
 

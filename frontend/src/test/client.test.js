@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 
 import {
   api,
@@ -7,8 +7,18 @@ import {
   getErrorMessage,
 } from "@/api/client"
 
+const realAdapter = api.defaults.adapter
+
 beforeEach(() => {
   localStorage.clear()
+  // No test talks to a real backend: unless a test says otherwise, every refresh is refused.
+  api.defaults.adapter = async (config) => {
+    throw { response: { status: 401 }, config }
+  }
+})
+
+afterEach(() => {
+  api.defaults.adapter = realAdapter
 })
 
 describe("API client - Token storage", () => {
@@ -254,5 +264,86 @@ describe("API client - Error messages", () => {
 
     expect(getErrorMessage(error))
       .toBe("Something went wrong. Please try again.")
+  })
+})
+
+
+describe("API client - Refreshing the access token", () => {
+  // A fake backend: a refresh returns "new-token", and other requests only accept "new-token".
+  function fakeBackend(refresh = vi.fn(async () => ({ access_token: "new-token" }))) {
+    api.defaults.adapter = async (config) => {
+      if (config.url === "/auth/refresh") {
+        return { data: await refresh(), status: 200, statusText: "OK", headers: {}, config }
+      }
+      if (config.headers.Authorization !== "Bearer new-token") {
+        throw { response: { status: 401 }, config }
+      }
+      return { data: { ok: true }, status: 200, statusText: "OK", headers: {}, config }
+    }
+    return refresh
+  }
+
+  it("lets the browser send the refresh cookie", () => {
+    expect(api.defaults.withCredentials).toBe(true)
+  })
+
+  it("gets a new access token and repeats the request once", async () => {
+    tokenStorage.set("old-token")
+    const refresh = fakeBackend()
+
+    const response = await api.get("/users/me")
+
+    expect(response.data).toEqual({ ok: true })
+    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(tokenStorage.get()).toBe("new-token")
+  })
+
+  it("shares one refresh between requests that fail at the same time", async () => {
+    tokenStorage.set("old-token")
+    const refresh = fakeBackend()
+
+    await Promise.all([
+      api.get("/users/me"),
+      api.get("/motorcycles"),
+      api.get("/messages"),
+    ])
+
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it("uses a token that another tab already refreshed", async () => {
+    tokenStorage.set("old-token")
+    const refresh = fakeBackend()
+    const backend = api.defaults.adapter
+
+    // While the request is on its way, another tab saves a new token.
+    api.defaults.adapter = async (config) => {
+      if (config.headers.Authorization === "Bearer old-token") {
+        tokenStorage.set("new-token")
+      }
+      return backend(config)
+    }
+
+    const response = await api.get("/users/me")
+
+    expect(response.data).toEqual({ ok: true })
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it("ends the session when even the new token is refused", async () => {
+    tokenStorage.set("old-token")
+    const refresh = fakeBackend(vi.fn(async () => ({ access_token: "another-bad-token" })))
+    const listener = vi.fn()
+    window.addEventListener(SESSION_EXPIRED_EVENT, listener)
+
+    try {
+      await expect(api.get("/users/me")).rejects.toBeDefined()
+
+      expect(refresh).toHaveBeenCalledTimes(1)
+      expect(listener).toHaveBeenCalledTimes(1)
+      expect(tokenStorage.get()).toBeNull()
+    } finally {
+      window.removeEventListener(SESSION_EXPIRED_EVENT, listener)
+    }
   })
 })

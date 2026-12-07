@@ -32,8 +32,8 @@ tags:
 
 paths:
   # login / signup stuff
-  # register makes the account, login gives back a JWT token.
-  # anything with bearerAuth after this needs that token sent along.
+  # login gives back a short JWT access token (15 min) and sets a refresh token cookie (7 days).
+  # /auth/refresh swaps that cookie for new tokens when the access token runs out.  # anything with bearerAuth after this needs that token sent along.
   # riders send display_name, shops send business_name + location (role picks which one)
   /api/auth/register:
     post:
@@ -66,6 +66,10 @@ paths:
       tags: [Authentication]
       summary: Authenticate an existing user
       security: []
+      description: |
+        Returns a JWT access token that lasts 15 minutes. The refresh token is set as an
+        httpOnly, Secure, SameSite=Strict cookie (`ridehub_refresh`, path /api/auth) that
+        lasts 7 days, so JavaScript never sees it.
       requestBody:
         required: true
         content:
@@ -75,6 +79,12 @@ paths:
       responses:
         '200':
           description: Login successful
+          headers:
+            Set-Cookie:
+              description: The refresh token cookie
+              schema:
+                type: string
+                example: ridehub_refresh=abc123; HttpOnly; Max-Age=604800; Path=/api/auth; SameSite=strict; Secure
           content:
             application/json:
               schema:
@@ -84,12 +94,40 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
 
+
+  /api/auth/refresh:
+    post:
+      tags: [Authentication]
+      summary: Get a new access token with the refresh cookie
+      security:
+        - refreshCookie: []
+      description: |
+        Swaps the refresh token cookie for a new access token and a new refresh token
+        cookie (rotation). Each refresh token works only once. If an already used token
+        is sent again, every token from that login is cancelled and the user must log in again.
+      responses:
+        '200':
+          description: New tokens
+          headers:
+            Set-Cookie:
+              description: The new refresh token cookie
+              schema: {type: string}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /api/auth/logout:
     post:
       tags: [Authentication]
       summary: Log out the current user
       security:
         - bearerAuth: []
+      description: |
+        Cancels the access token and, if the refresh cookie is sent, every refresh token
+        from the same login. The response clears the cookie.
       responses:
         '200':
           $ref: '#/components/responses/Success'
@@ -2029,6 +2067,10 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: ridehub_refresh
 
   # shared params so we don't have to repeat id / page / limit everywhere
   parameters:

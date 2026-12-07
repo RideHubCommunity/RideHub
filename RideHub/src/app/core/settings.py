@@ -65,7 +65,8 @@ class Settings(BaseSettings):
     # If it's not set, a random per-machine key is generated (see above).
     jwt_secret_key: SecretStr | None = None
     jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = 60
+    access_token_expire_minutes: int = 15
+    refresh_token_expire_days: int = 7
 
     # ---- Email notifications ----
     # Off by default: emails are written to the log instead of being sent, so

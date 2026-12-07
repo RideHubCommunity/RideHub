@@ -75,8 +75,14 @@ Never commit `.env` or `.jwt_secret`.
 2. `POST /api/auth/login` and copy `access_token`.
 3. Click **Authorize** and paste the token (no "Bearer " prefix needed).
 
-Tokens last `ACCESS_TOKEN_EXPIRE_MINUTES` (default 60). `POST /api/auth/logout`
-revokes the current token (stored in `revoked_tokens` until it would expire).
+Access tokens last `ACCESS_TOKEN_EXPIRE_MINUTES` (default 15). Login also sets a
+refresh token cookie (`ridehub_refresh`, httpOnly, 7 days by default via
+`REFRESH_TOKEN_EXPIRE_DAYS`). `POST /api/auth/refresh` swaps it for a new access
+token and a new cookie. Each refresh token works once, and reusing an old one
+ends that login. Only a SHA-256 hash of each refresh token is stored, in
+`refresh_tokens`. `POST /api/auth/logout` revokes the current access token
+(stored in `revoked_tokens` until it would expire) and the refresh tokens of
+that login.
 
 ## Roles
 
