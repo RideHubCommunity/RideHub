@@ -47,7 +47,7 @@ Then open http://localhost:8025. Settings for a real SMTP server are in `.env.ex
 
 The demo photos (each bike is its actual model, listings show the part being sold) come from Wikimedia Commons; see `IMAGE-CREDITS.md`. `alembic upgrade head` also swaps them into databases seeded with the old random placeholder pictures.
 
-Fresh demo data later (wipes all rows): `$env:PYTHONPATH="src"; python -m app.seed --reset`
+Fresh demo data later (wipes all rows): `$env:PYTHONPATH="src"; uv run python -m app.seed --reset`
 
 ### Different SQL Server setup?
 

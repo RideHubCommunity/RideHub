@@ -1,2 +1,5 @@
 # Docker Compose settings, including the database password. Never commit it.
 .env
+
+.coverage
+htmlcov/

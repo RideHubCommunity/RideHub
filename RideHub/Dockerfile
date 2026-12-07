@@ -19,9 +19,15 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-# Packages first: Docker reuses this step when only the code changes, so rebuilds are fast.
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# uv installs the exact versions from uv.lock into /app/.venv.
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    PATH="/app/.venv/bin:$PATH"
+
+# Packages first
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-dev --no-install-project
 
 COPY . .
 

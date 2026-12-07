@@ -37,20 +37,18 @@ The API docs are at http://localhost:8000/docs. Booking emails (shop gets new re
 
 ## Running without Docker
 
-You need Git, Python 3.15, Node.js (LTS), SQL Server Express with the default SQLEXPRESS instance, and Microsoft ODBC Driver 18 for SQL Server.
+You need Git, uv (it installs Python 3.15 for you), Node.js (LTS), SQL Server Express with the default SQLEXPRESS instance, and Microsoft ODBC Driver 18 for SQL Server.
 
 Start the backend from the repository folder:
 
 ```powershell
 cd RideHub
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements-dev.txt
+uv sync
 copy .env.example .env
 $env:PYTHONPATH = "src"
-alembic upgrade head
-python -m app.seed
-uvicorn app.main:app --reload --app-dir src
+uv run alembic upgrade head
+uv run python -m app.seed
+uv run uvicorn app.main:app --reload --app-dir src
 ```
 
 The default settings in .env use your Windows login and localhost\SQLEXPRESS, so you usually don't need to change them. `alembic upgrade head` creates the database and its tables, and `python -m app.seed` adds the demo data. Run the seed only once, and never with --reset unless you want to delete everything.
@@ -63,9 +61,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Next time, you only need to activate .venv, set PYTHONPATH and run uvicorn for the backend, and run `npm run dev` for the frontend. After pulling new code, also run `pip install -r requirements-dev.txt`, `alembic upgrade head` and `npm install` in case something changed.
+Open http://localhost:5173. Next time, you only need to set PYTHONPATH and run uvicorn with uv run for the backend, and run `npm run dev` for the frontend. After pulling new code, also run `uv sync`, `uv run alembic upgrade head` and `npm install` in case something changed.
 
-If PowerShell refuses to activate .venv, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once. If the website says it can't reach the server, the backend isn't running. More details about the backend are in RideHub/README.md.
+If the website says it can't reach the server, the backend isn't running. More details about the backend are in RideHub/README.md.
 
 ## Demo accounts
 
