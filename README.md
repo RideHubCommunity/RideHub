@@ -19,6 +19,8 @@ cd RideHub
 copy .env.example .env
 ```
 
+No Git? Download the ZIP from GitHub (or use the submitted ZIP), unzip it, open PowerShell in the RideHub folder, and run only the `copy .env.example .env` line.
+
 Open .env and write a database password after `MSSQL_SA_PASSWORD=`. It needs at least 8 characters with upper and lowercase letters, a number and a symbol such as - or !. Then start everything:
 
 ```powershell
