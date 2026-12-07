@@ -7,7 +7,7 @@ We designed the website in Figma first: [RideHub in Figma](https://www.figma.com
 Where the finished website differs from the design is explained in [DESIGN-NOTES.md](DESIGN-NOTES.md).
 How we test RideHub (and how to run the tests) is explained in [TESTING.md](TESTING.md).
 
-The project has three parts: a SQL Server database, a FastAPI backend in the RideHub folder, and a React frontend in the frontend folder.
+The project has three parts: a SQL Server database, a FastAPI backend in the RideHub folder, and a Next.js (React) frontend in the frontend folder.
 
 ## Running with Docker
 
@@ -30,7 +30,7 @@ The first start takes a few minutes. When the log shows "Uvicorn running", open 
 The first time, your browser warns about the certificate, because Caddy, the web server in Docker, creates it locally. You can continue past the warning. To make it go away, copy the certificate with the command below, double-click it, choose Install Certificate, then Current User and the Trusted Root Certification Authorities store, and restart your browser.
 
 ```powershell
-docker compose cp frontend:/data/caddy/pki/authorities/local/root.crt "$env:USERPROFILE\Downloads\ridehub-local-ca.crt"
+docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt "$env:USERPROFILE\Downloads\ridehub-local-ca.crt"
 ```
 
 The API docs are at http://localhost:8000/docs. Booking emails (shop gets new requests, rider gets the shop's answer) land in Mailpit at http://localhost:8025, so nothing reaches real inboxes. To start over with an empty database, or after changing the password in .env, run `docker compose down -v`.
@@ -61,7 +61,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Next time, you only need to set PYTHONPATH and run uvicorn with uv run for the backend, and run `npm run dev` for the frontend. After pulling new code, also run `uv sync`, `uv run alembic upgrade head` and `npm install` in case something changed.
+Open http://localhost:3000. Next time, you only need to set PYTHONPATH and run uvicorn with uv run for the backend, and run `npm run dev` for the frontend. After pulling new code, also run `uv sync`, `uv run alembic upgrade head` and `npm install` in case something changed.
 
 If the website says it can't reach the server, the backend isn't running. More details about the backend are in RideHub/README.md.
 
@@ -77,6 +77,6 @@ Shops: garage@ridehub.test, saburtalo@ridehub.test and rustavi@ridehub.test
 
 Passwords are stored only as Argon2 hashes. Logins use tokens that expire after 60 minutes, and logging out cancels the token on the server. The website keeps only the token, never the password. The backend checks every request against a schema, checks the account's role on each route, and sends user input to the database only as parameters, so it never becomes part of an SQL query. React shows everything users write as plain text, so a post can't inject code.
 
-With Docker, the site runs over HTTPS and Caddy adds security headers, including a Content Security Policy that only allows scripts from RideHub itself. The database and API docs ports only accept connections from the same computer, and passwords stay in .env files that Git ignores.
+With Docker, the site runs over HTTPS. Caddy adds security headers, and the Next.js website sends a Content Security Policy with a new random nonce on every page, so only RideHub's own scripts can run. The database and API docs ports only accept connections from the same computer, and passwords stay in .env files that Git ignores.
 
 A few things we would change for a real deployment. The token is kept in localStorage because the assignment asks for it, but a cookie that JavaScript can't read (httpOnly) would be safer. HSTS is off because on localhost it would affect every local site. Inside Docker the backend uses the sa account instead of a database login with fewer rights.

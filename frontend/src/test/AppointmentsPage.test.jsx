@@ -10,7 +10,7 @@ import {
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 
-import AppointmentsPage from "@/pages/rider/AppointmentsPage"
+import AppointmentsPage from "@/views/rider/AppointmentsPage"
 import { api } from "@/api/client"
 import { fetchAllPages } from "@/api/fetchAllPages"
 

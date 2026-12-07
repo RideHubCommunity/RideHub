@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter, Routes, Route } from "react-router-dom"
 
-import JournalPage from "@/pages/rider/JournalPage"
+import JournalPage from "@/views/rider/JournalPage"
 import { api } from "@/api/client"
 import { fetchAllPages } from "@/api/fetchAllPages"
 import { formatKm } from "@/lib/format"

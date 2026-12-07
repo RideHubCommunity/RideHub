@@ -23,7 +23,7 @@ import {
     useLocation,
 } from "react-router-dom"
 
-import MessagesPage from "@/pages/shared/MessagesPage"
+import MessagesPage from "@/views/shared/MessagesPage"
 import { api } from "@/api/client"
 import { fetchAllPages } from "@/api/fetchAllPages"
 import { useAuth } from "@/auth/authContext"

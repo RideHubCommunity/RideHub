@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest"
 import { render, screen } from "@testing-library/react"
-import { MemoryRouter, Routes, Route, useLocation } from "react-router-dom"
+import { MemoryRouter, Outlet, Routes, Route, useLocation } from "react-router-dom"
 
 import ProtectedRoute from "@/auth/ProtectedRoute"
 import { AuthContext } from "@/auth/authContext"
@@ -21,18 +21,20 @@ function LoginPage() {
 function renderProtectedRoute({
   user = null,
   status = "ready",
+  loggedOut = false,
   role,
   path = "/protected",
 } = {}) {
   return render(
-    <AuthContext.Provider value={{ user, status }}>
+    <AuthContext.Provider value={{ user, status, loggedOut }}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
+          <Route path="/" element={<h1>Landing Page</h1>} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/rider" element={<h1>Rider Home</h1>} />
           <Route path="/workshop" element={<h1>Workshop Home</h1>} />
 
-          <Route element={<ProtectedRoute role={role} />}>
+          <Route element={<ProtectedRoute role={role}><Outlet /></ProtectedRoute>}>
             <Route
               path="/protected"
               element={<h1>Protected Content</h1>}
@@ -107,5 +109,11 @@ describe("ProtectedRoute", () => {
     })
 
     expect(screen.getByText("Protected Content")).toBeInTheDocument()
+  })
+  
+  it("sends users who just logged out to the landing page", () => {
+    renderProtectedRoute({ loggedOut: true })
+
+    expect(screen.getByText("Landing Page")).toBeInTheDocument()
   })
 })

@@ -288,10 +288,10 @@ test.describe("Flow 3 - Motorcycle management", () => {
                 await page.goto(motorcycleUrl)
 
                 await expect(
-                    page.getByRole("alert")
-                ).toHaveText(
-                    "This motorcycle isn't in your garage."
-                )
+                    page.getByRole("alert").filter({
+                        hasText: "This motorcycle isn't in your garage.",
+                    })
+                ).toBeVisible()
             })
 
         } finally {

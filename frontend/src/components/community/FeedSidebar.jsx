@@ -1,6 +1,6 @@
 import { ImageOff, Wrench } from "lucide-react"
 import { useEffect, useState } from "react"
-import { Link } from "react-router-dom"
+import { Link } from "@/lib/router"
 
 import { api } from "@/api/client"
 import RemotePhoto from "@/components/common/RemotePhoto"

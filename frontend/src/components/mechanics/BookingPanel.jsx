@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react"
 import { useEffect, useState } from "react"
-import { Link } from "react-router-dom"
+import { Link } from "@/lib/router"
 
 import { api, getErrorMessage } from "@/api/client"
 import FormField from "@/components/forms/FormField"

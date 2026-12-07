@@ -1,7 +1,7 @@
 import { CalendarDays, MessageSquare, Wrench } from "lucide-react"
 import { useEffect, useState } from "react"
 
-import { useNavigate } from "react-router-dom"
+import { useNavigate } from "@/lib/router"
 import { useAuth } from "@/auth/authContext"
 import { api, getErrorMessage } from "@/api/client"
 import RemotePhoto from "@/components/common/RemotePhoto"

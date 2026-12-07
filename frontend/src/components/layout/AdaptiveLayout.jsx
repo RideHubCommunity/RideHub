@@ -8,8 +8,8 @@ import PublicLayout from "@/components/layout/PublicLayout"
 
 // logged-in members see them inside their sidebar layout
 
-// Both layouts show the page itself through their own <Outlet />.
-export default function AdaptiveLayout() {
+// Both layouts show the page itself (children) inside their own frame.
+export default function AdaptiveLayout({ children }) {
     const { user, status } = useAuth()
 
     if (status === "checking") {
@@ -20,5 +20,5 @@ export default function AdaptiveLayout() {
         )
     }
 
-    return user ? <MemberLayout /> : <PublicLayout padded />
+    return user ? <MemberLayout>{children}</MemberLayout> : <PublicLayout padded>{children}</PublicLayout>
 }

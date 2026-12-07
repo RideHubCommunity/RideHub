@@ -1,5 +1,5 @@
 import { LogOut } from "lucide-react"
-import { Link, NavLink, useNavigate } from "react-router-dom"
+import { Link, NavLink, useNavigate } from "@/lib/router"
 
 import { homePathFor, useAuth } from "@/auth/authContext"
 import Logo from "@/components/brand/Logo"

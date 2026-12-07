@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react"
 import { useEffect, useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate } from "@/lib/router"
 
 import { api, getErrorMessage } from "@/api/client"
 import { fetchAllPages } from "@/api/fetchAllPages"

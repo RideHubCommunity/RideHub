@@ -14,7 +14,7 @@ import {
 } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
-import MyListingsPage from "@/pages/shared/MyListingsPage"
+import MyListingsPage from "@/views/shared/MyListingsPage"
 import { api } from "@/api/client"
 import { fetchAllPages } from "@/api/fetchAllPages"
 import { formatMoney } from "@/lib/format"

@@ -1,6 +1,6 @@
 import { Heart, ImageOff, MessageCircle } from "lucide-react"
 import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate } from "@/lib/router"
 
 import { api, getErrorMessage } from "@/api/client"
 import Initials from "@/components/common/Initials"

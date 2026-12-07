@@ -2,7 +2,7 @@ import axios from "axios"
 
 // The backend address comes from frontend/.env, so each machine can point at
 // its own server. The fallback matches the backend's default local address.
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000/api"
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api"
 
 const TOKEN_KEY = "ridehub_token"
 

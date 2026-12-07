@@ -8,7 +8,7 @@ import {
   useLocation,
 } from "react-router-dom"
 
-import RegisterPage from "@/pages/auth/RegisterPage"
+import RegisterPage from "@/views/auth/RegisterPage"
 import { AuthContext } from "@/auth/authContext"
 
 const register = vi.fn()

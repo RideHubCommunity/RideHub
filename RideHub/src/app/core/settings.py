@@ -51,7 +51,6 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = [
         "http://localhost:3000",
-        "http://localhost:5173",
     ]
 
     db_trusted_connection: bool = True
@@ -82,7 +81,7 @@ class Settings(BaseSettings):
     smtp_timeout_seconds: float = 10
     email_from: str = "RideHub <no-reply@ridehub.test>"
     # Used for the links inside emails and to show appointment times in local time.
-    frontend_url: str = "http://localhost:5173"
+    frontend_url: str = "http://localhost:3000"
     email_timezone: str = "Asia/Tbilisi"
 
     @field_validator("email_timezone")

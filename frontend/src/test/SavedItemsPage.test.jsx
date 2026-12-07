@@ -20,7 +20,7 @@ import {
     useLocation,
 } from "react-router-dom"
 
-import SavedItemsPage from "@/pages/shared/SavedItemsPage"
+import SavedItemsPage from "@/views/shared/SavedItemsPage"
 import { api } from "@/api/client"
 import { formatMoney } from "@/lib/format"
 

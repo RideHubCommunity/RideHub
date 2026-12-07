@@ -1,25 +1,30 @@
-# Caddy serves the website over HTTPS, passes API calls on to the backend,
+# Caddy serves RideHub over HTTPS, passes each request on to the right container,
 # and adds security headers to every response.
 {
-    # Use the same port numbers inside the container as on your computer,
-    # so the redirect from HTTP to HTTPS points to the right address.
+    # Use the same port numbers inside the container as on your computer.
     http_port 8080
     https_port 8443
 
     # Caddy can't add its certificate to Windows from inside Docker, so it doesn't try.
     skip_install_trust
+
+    # Caddy's own HTTP to HTTPS redirect leaves out the port (it sends you to https://localhost/),
+    # so the http://localhost block below does the redirect instead.
+    auto_https disable_redirects
 }
 
-# "localhost" turns on HTTPS with a certificate from Caddy's own local certificate authority
-# Plain HTTP requests are redirected to HTTPS automatically
+# Plain HTTP (http://localhost:8080) goes to the HTTPS site, keeping the rest of the address.
+http://localhost {
+    redir https://localhost:8443{uri} 308
+}
+
+# "localhost" turns on HTTPS with a certificate from Caddy's own local certificate authority.
 localhost {
     encode gzip
 
     header {
-        # The browser may only load scripts, styles, fonts and API calls from this site.
-        # Images may also come from other HTTPS sites (profile, motorcycle and listing photos).
-        # Inline styles are allowed because the dialogs and drawers add small style tags.
-        Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        # The Content Security Policy comes from the website itself (src/proxy.js),
+        # because every page needs a new random nonce.
 
         # Don't guess file types.
         X-Content-Type-Options "nosniff"
@@ -42,11 +47,8 @@ localhost {
         reverse_proxy backend:8000
     }
 
-    # Everything else is the website. Any path that isn't a real file gets index.html,
-    # so React Router can show the right page (for example after a refresh on /rider/garage).
+    # Everything else goes to the Next.js website.
     handle {
-        root * /srv
-        try_files {path} /index.html
-        file_server
+        reverse_proxy frontend:3000
     }
 }
