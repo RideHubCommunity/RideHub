@@ -20,7 +20,7 @@ import {
     useLocation,
 } from "react-router-dom"
 
-import MarketplacePage from "@/pages/shared/MarketplacePage"
+import MarketplacePage from "@/views/shared/MarketplacePage"
 import { api } from "@/api/client"
 import { fetchAllPages } from "@/api/fetchAllPages"
 import { useAuth } from "@/auth/authContext"

@@ -1,10 +1,10 @@
 import { Suspense } from "react"
 import PageLoading from "@/components/common/PageLoading"
-import { Outlet } from "react-router-dom"
+
 import PublicHeader from "@/components/layout/PublicHeader"
 import PublicFooter from "@/components/layout/PublicFooter"
 
-export default function PublicLayout({ padded = false }) {
+export default function PublicLayout({ padded = false, children }) {
   return (
     <div className="flex min-h-screen flex-col bg-[#090909] text-[#e8e5dc]">
       {/* Let keyboard users jump past the navigation. */}
@@ -19,7 +19,7 @@ export default function PublicLayout({ padded = false }) {
 
       <main id="main-content" tabIndex={-1} className={padded ? "flex-1 px-5 py-12 lg:px-8" : "flex-1"}>
         <Suspense fallback={<PageLoading />}>
-          <Outlet />
+          {children}
         </Suspense>
       </main>
 

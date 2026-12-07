@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useLocation } from "react-router-dom"
+import { Navigate, useLocation } from "@/lib/router"
 
 import { homePathFor, useAuth } from "@/auth/authContext"
 
@@ -6,8 +6,8 @@ import { homePathFor, useAuth } from "@/auth/authContext"
 
 
 // The backend checks roles as well (this only keeps people out of screens their account can't use :))
-export default function ProtectedRoute({ role }) {
-  const { user, status } = useAuth()
+export default function ProtectedRoute({ role, children }) {
+  const { user, status, loggedOut } = useAuth()
   const location = useLocation()
 
   if (status === "checking") {
@@ -18,6 +18,11 @@ export default function ProtectedRoute({ role }) {
   }
 
   if (!user) {
+    // Someone who just pressed Log out goes to the landing page. Next.js loads the landing page
+    // in the background, so without this the member page would send them to /login first.
+    if (loggedOut) {
+      return <Navigate to="/" replace />
+    }
     // Remember where they were going, so login can send them back there
     return <Navigate to="/login" replace state={{ from: location.pathname }} />
   }
@@ -26,5 +31,5 @@ export default function ProtectedRoute({ role }) {
     return <Navigate to={homePathFor(user)} replace />
   }
 
-  return <Outlet />
+  return children
 }

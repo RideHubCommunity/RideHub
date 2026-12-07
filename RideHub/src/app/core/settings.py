@@ -51,7 +51,6 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = [
         "http://localhost:3000",
-        "http://localhost:5173",
     ]
 
     db_trusted_connection: bool = True
@@ -66,7 +65,8 @@ class Settings(BaseSettings):
     # If it's not set, a random per-machine key is generated (see above).
     jwt_secret_key: SecretStr | None = None
     jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = 60
+    access_token_expire_minutes: int = 15
+    refresh_token_expire_days: int = 7
 
     # ---- Email notifications ----
     # Off by default: emails are written to the log instead of being sent, so
@@ -82,7 +82,7 @@ class Settings(BaseSettings):
     smtp_timeout_seconds: float = 10
     email_from: str = "RideHub <no-reply@ridehub.test>"
     # Used for the links inside emails and to show appointment times in local time.
-    frontend_url: str = "http://localhost:5173"
+    frontend_url: str = "http://localhost:3000"
     email_timezone: str = "Asia/Tbilisi"
 
     @field_validator("email_timezone")

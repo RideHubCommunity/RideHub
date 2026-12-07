@@ -14,7 +14,7 @@ from app.models.ride_log import RideLog
 from app.models.maintenance import MaintenanceRecord, MaintenanceReminder
 from app.models.marketplace import MarketplaceListing, SavedListing
 from app.models.message import Message
-from app.models.token import RevokedToken
+from app.models.token import RefreshToken, RevokedToken
 
 __all__ = [
     "User",
@@ -39,5 +39,6 @@ __all__ = [
     "MarketplaceListing",
     "SavedListing",
     "Message",
+    "RefreshToken",
     "RevokedToken",
 ]

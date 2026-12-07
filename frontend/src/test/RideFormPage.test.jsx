@@ -8,7 +8,7 @@ import {
     useParams,
 } from "react-router-dom"
 
-import RideFormPage from "@/pages/rider/RideFormPage"
+import RideFormPage from "@/views/rider/RideFormPage"
 import { api } from "@/api/client"
 import { todayDateString } from "@/lib/format"
 

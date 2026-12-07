@@ -61,16 +61,26 @@ services:
       - "127.0.0.1:8025:8025"
 
   # The website, served by Caddy at https://localhost:8443.
+  # The Next.js website. Only Caddy talks to it, so it has no ports of its own.
   frontend:
     build: ./frontend
+    depends_on:
+      - backend
+
+  # Caddy serves everything at https://localhost:8443:
+  # /api/... goes to the backend, everything else to the website.
+  proxy:
+    image: caddy:2-alpine
     ports:
       # http://localhost:8080 redirects to https://localhost:8443.
       - "8080:8080"
       - "8443:8443"
     volumes:
+      - ./frontend/Caddyfile:/etc/caddy/Caddyfile:ro
       # Keeps Caddy's local certificate authority, so the certificate stays the same after rebuilds.
       - caddy-data:/data
     depends_on:
+      - frontend
       - backend
 
 volumes:

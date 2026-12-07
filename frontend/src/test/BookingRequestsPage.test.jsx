@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
-import BookingRequestsPage from "@/pages/workshop/BookingRequestsPage"
+import BookingRequestsPage from "@/views/workshop/BookingRequestsPage"
 import { api } from "@/api/client"
 import { fetchAllPages } from "@/api/fetchAllPages"
 

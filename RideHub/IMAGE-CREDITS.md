@@ -29,4 +29,4 @@ used unchanged under the licence listed. Follow the link for the full licence an
 | Listing: seat | [BMW K1600GTL rear-seat detail](https://commons.wikimedia.org/wiki/File:06-2024_BMW_K1600GTL_Rear-seat_detail.jpg) | Wikisympathisant | CC BY-SA 4.0 |
 
 Rider avatars are placeholder portraits from [pravatar.cc](https://pravatar.cc).
-The landing page photos are in `frontend/src/assets/landing` and haven't changed.
+The landing page photos are in `frontend/public/landing` and haven't changed.

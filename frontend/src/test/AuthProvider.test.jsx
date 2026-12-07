@@ -279,4 +279,36 @@ describe("AuthProvider", () => {
     expect(result.current.user).toBeNull()
     expect(tokenStorage.get()).toBeNull()
   })
+
+  
+  // AUTH-13
+  it("remembers a deliberate logout until the next login", async () => {
+    const { result } = renderAuth()
+
+    await loginUser(result)
+    expect(result.current.loggedOut).toBe(false)
+
+    api.post.mockResolvedValueOnce({ data: {} })
+    await act(async () => {
+      await result.current.logout()
+    })
+    expect(result.current.loggedOut).toBe(true)
+
+    await loginUser(result)
+    expect(result.current.loggedOut).toBe(false)
+  })
+
+  // AUTH-14
+  it("does not treat an expired session as a logout", async () => {
+    const { result } = renderAuth()
+
+    await loginUser(result)
+
+    await act(async () => {
+      tokenStorage.clear()
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+    })
+
+    expect(result.current.loggedOut).toBe(false)
+  })
 })

@@ -9,7 +9,7 @@ import {
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 
-import MaintenancePage from "@/pages/rider/MaintenancePage"
+import MaintenancePage from "@/views/rider/MaintenancePage"
 import { api } from "@/api/client"
 
 // --------------------------------------------------

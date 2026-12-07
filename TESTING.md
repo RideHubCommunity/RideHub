@@ -17,6 +17,7 @@ All demo accounts use the password `Password123!`
 - Registering a new rider and a new shop works, and each lands on its own overview. Registering with an email that already exists shows an error.
 - Logging in with a wrong password shows an error. Logging in with the right one works.
 - After a refresh, you are still logged in. After logging out, you are back on the landing page.
+- After logging in, DevTools (Application, then Cookies) shows the `ridehub_refresh` cookie as HttpOnly, Secure and SameSite Strict. If you change the `ridehub_token` value in Local Storage and open another page, the Network tab shows a refresh with status 200, the page still loads, and the token has a new value.
 - In Settings, you can change the display name, the email and the password. Deleting an account works too, but only try it with an account you created for testing.
 
 ## Email notifications (Mailpit at http://localhost:8025)
@@ -82,7 +83,8 @@ of the running backend and database.
 
 | Functional area | Tests |
 |---|---:|
-| Utilities and authentication | 107 |
+| Utilities and authentication | 115 |
+| Next.js navigation helper | 16 |
 | Community | 80 |
 | Motorcycle garage | 99 |
 | Riding journal | 104 |
@@ -91,7 +93,7 @@ of the running backend and database.
 | Marketplace | 358 |
 | Messaging | 235 |
 | Date, time, scheduling, shops and availability utilities | 200 |
-| **Total** | **1740** |
+| **Total** | **1764** |
 
 The tests cover:
 
@@ -121,6 +123,8 @@ npm test
 
 Docker and a running backend are not required for these tests.
 
+The pages use `src/lib/router.jsx` for links and navigation, a small helper on top of Next.js's router. In the tests, `vitest.config.mjs` swaps it for React Router, so each test can open a page at any address inside a MemoryRouter. `router.test.jsx` tests the helper itself with a mocked Next.js router.
+
 
 To measure the code coverage:
 
@@ -128,7 +132,7 @@ To measure the code coverage:
 npm run test:coverage
 ```
 
-In our last run, the unit and component tests covered 57.5% of the frontend code (lines)
+In our last run, the unit and component tests covered 59% of the frontend code (lines)
 
 
 To run a specific test file:
@@ -169,6 +173,7 @@ Playwright is configured to use:
 | `authentication.spec.js` | Invalid credentials, successful login, session persistence after refresh, logout, and protected route access after logout. |
 | `motorcycle.spec.js` | Motorcycle creation, editing, mileage updates, persistence after refresh, deletion, and verification that the deleted motorcycle is inaccessible. |
 | `appointment.spec.js` | Appointment booking, pending status, workshop approval, rider cancellation, cancellation persistence, and restoration of the original availability slot. |
+| `security.spec.js` | Content Security Policy with a new nonce on every page, the nonce on the page's own scripts, the other security headers, no server software header, and the HTTP to HTTPS redirect. |
 
 The appointment test uses separate authenticated rider and
 workshop browser sessions to verify interactions between
@@ -266,12 +271,28 @@ Final regression results:
 
 | Test category | Passed | Failed |
 |---|---:|---:|
-| Vitest test suites | 59 | 0 |
-| Unit and component tests | 1740 | 0 |
-| Playwright - Chromium | 4 | 0 |
-| Playwright - Firefox | 4 | 0 |
-| Playwright - WebKit | 4 | 0 |
-| **Total individual test executions** | **1752** | **0** |
+| Vitest test suites | 60 | 0 |
+| Unit and component tests | 1764 | 0 |
+| Playwright - Chromium | 5 | 0 |
+| Playwright - Firefox | 5 | 0 |
+| Playwright - WebKit | 5 | 0 |
+| **Total individual test executions** | **1779** | **0** |
+
+All five automated E2E flows passed across all three
+configured browser engines in the final regression run.
+
+The appointment test was updated to distinguish unique
+test appointments from previously cancelled appointments,
+allowing repeated execution without a database reset.
+
+After the move to Next.js, logging out in Firefox and WebKit
+sometimes ended on the login page instead of the landing
+page, because the member page noticed the logout before the
+landing page had loaded. ProtectedRoute now sends users who
+just logged out to the landing page, and the authentication
+test passes in all three browsers. This timing problem may
+also explain the intermittent WebKit logout failure seen in
+an earlier run.
 
 All four automated E2E flows passed across all three
 configured browser engines in the final regression run.
@@ -306,13 +327,12 @@ established.
 
 ### Backend tests
 
-The backend has 35 pytest tests in RideHub/tests. They run the real FastAPI app against a temporary in-memory database, so SQL Server doesn't need to be running. In our last run all 35 passed and they cover 94% of the backend code.
+The backend has 53 pytest tests in RideHub/tests. They run the real FastAPI app against a temporary in-memory database, so SQL Server doesn't need to be running. In our last run all 53 passed and they cover 94% of the backend code.
 
-Run them in the RideHub backend folder, with the virtual environment active:
+Run them in the RideHub backend folder, with uv:
 
 ```powershell
-pip install -r requirements-dev.txt
-pytest --cov=app --cov-report=term-missing
+uv run pytest --cov=app --cov-report=term-missing
 ```
 
 The TOTAL line at the end of the report shows the coverage percentage

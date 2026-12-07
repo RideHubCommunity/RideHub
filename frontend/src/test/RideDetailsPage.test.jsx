@@ -8,7 +8,7 @@ import {
     useParams,
 } from "react-router-dom"
 
-import RideDetailsPage from "@/pages/rider/RideDetailsPage"
+import RideDetailsPage from "@/views/rider/RideDetailsPage"
 import { api } from "@/api/client"
 import { formatDate, formatKm } from "@/lib/format"
 

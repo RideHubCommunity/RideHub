@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom"
+import { Link } from "@/lib/router"
 
 import MotorcyclePhoto from "@/components/garage/MotorcyclePhoto"
 import { Button } from "@/components/ui/button"

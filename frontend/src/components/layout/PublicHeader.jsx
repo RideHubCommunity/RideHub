@@ -1,7 +1,7 @@
 import { Menu } from "lucide-react"
 
 
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom"
+import { Link, NavLink, useLocation, useNavigate } from "@/lib/router"
 
 import { useState } from "react"
 

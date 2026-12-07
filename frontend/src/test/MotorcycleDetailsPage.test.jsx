@@ -12,7 +12,7 @@ import {
   Route,
 } from "react-router-dom"
 
-import MotorcycleDetailsPage from "@/pages/rider/MotorcycleDetailsPage"
+import MotorcycleDetailsPage from "@/views/rider/MotorcycleDetailsPage"
 import { api } from "@/api/client"
 import { formatKm, formatMoney } from "@/lib/format"
 

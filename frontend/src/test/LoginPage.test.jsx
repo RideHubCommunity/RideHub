@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter, Routes, Route } from "react-router-dom"
 
-import LoginPage from "@/pages/auth/LoginPage"
+import LoginPage from "@/views/auth/LoginPage"
 import { AuthContext } from "@/auth/authContext"
 
 describe("LoginPage", () => {

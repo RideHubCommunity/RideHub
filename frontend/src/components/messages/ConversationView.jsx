@@ -1,6 +1,6 @@
 import { ArrowLeft, CalendarDays } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
-import { Link } from "react-router-dom"
+import { Link } from "@/lib/router"
 
 import { api, getErrorMessage } from "@/api/client"
 import { fetchAllPages } from "@/api/fetchAllPages"

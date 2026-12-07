@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom"
+import { Link } from "@/lib/router"
 import { homePathFor, useAuth } from "@/auth/authContext"
 
 import Logo from "@/components/brand/Logo"

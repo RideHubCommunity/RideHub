@@ -1,6 +1,6 @@
 import { Menu } from "lucide-react"
 import { Suspense, useEffect, useState } from "react"
-import { Outlet, useLocation } from "react-router-dom"
+import { useLocation } from "@/lib/router"
 import { fetchAllPages } from "@/api/fetchAllPages"
 import PageLoading from "@/components/common/PageLoading"
 import { MESSAGES_READ_EVENT } from "@/lib/messages"
@@ -21,7 +21,7 @@ import {
 // Each account type keeps its name in a different profile
 const PROFILE_ENDPOINTS = { rider: "/riders/me", shop: "/shops/me" }
 
-export default function MemberLayout() {
+export default function MemberLayout({ children }) {
   const { user } = useAuth()
   const location = useLocation()
   const [profileName, setProfileName] = useState(null)
@@ -139,7 +139,7 @@ export default function MemberLayout() {
         <main id="main-content" tabIndex={-1} className="px-5 py-8 lg:px-10 lg:py-10">
                     {/* Pages load the first time they're opened; this shows while one arrives. */}
                     <Suspense fallback={<PageLoading />}>
-            <Outlet />
+            {children}
           </Suspense>
         </main>
       </div>

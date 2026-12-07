@@ -12,6 +12,11 @@ export default function AuthProvider({ children }) {
   // Pages wait for "ready" so they don't flash the logged-out view on refresh
   const [status, setStatus] = useState(() => (tokenStorage.get() ? "checking" : "ready"))
 
+  
+  // True after the user presses Log out (not when a session expires), until they log in again.
+  // ProtectedRoute then sends them to the landing page instead of the login page.
+  const [loggedOut, setLoggedOut] = useState(false)
+
   // Restore the session after a refresh: the token is saved (the user is not)
   useEffect(() => {
     if (!tokenStorage.get()) return
@@ -48,6 +53,7 @@ export default function AuthProvider({ children }) {
     const response = await api.post("/auth/login", { email, password })
     tokenStorage.set(response.data.access_token)
     setUser(response.data.user)
+    setLoggedOut(false)
     return response.data.user
   }, [])
 
@@ -68,12 +74,13 @@ export default function AuthProvider({ children }) {
     } finally {
       tokenStorage.clear()
       setUser(null)
+      setLoggedOut(true)
     }
   }, [])
 
   const value = useMemo(
-    () => ({ user, status, login, register, logout }),
-    [user, status, login, register, logout]
+    () => ({ user, status, loggedOut, login, register, logout }),
+    [user, status, loggedOut, login, register, logout]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

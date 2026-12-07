@@ -1,6 +1,8 @@
 """Password hashing and JWT access tokens."""
 
 import uuid
+import hashlib
+import secrets
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -58,3 +60,19 @@ def decode_access_token(token: str) -> dict:
         algorithms=[settings.jwt_algorithm],
         options={"require": ["sub", "jti", "exp"]},
     )
+
+# The refresh token lives in a cookie with this name. The browser sends it only
+# to addresses under /api/auth (login, refresh and logout).
+REFRESH_COOKIE = "ridehub_refresh"
+REFRESH_COOKIE_PATH = "/api/auth"
+
+
+def new_refresh_token() -> str:
+    # 256 random bits, so nobody can guess one.
+    return secrets.token_urlsafe(32)
+
+
+def hash_refresh_token(token: str) -> str:
+    # The database keeps only this hash, so a copy of the database can't be used to log in.
+    # SHA-256 is enough here because the token is random, unlike a password.
+    return hashlib.sha256(token.encode()).hexdigest()

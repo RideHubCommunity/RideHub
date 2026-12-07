@@ -8,7 +8,7 @@ import {
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 
-import GaragePage from "@/pages/rider/GaragePage"
+import GaragePage from "@/views/rider/GaragePage"
 import { api } from "@/api/client"
 
 vi.mock("@/api/client", async (importOriginal) => {
