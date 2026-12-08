@@ -91,6 +91,8 @@ paths:
                 $ref: '#/components/schemas/TokenResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '422':
           $ref: '#/components/responses/ValidationError'
 
@@ -2142,6 +2144,15 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
     Conflict:
       description: Request conflicts with existing data or state
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    TooManyRequests:
+      description: Too many failed login attempts. The Retry-After header says how many seconds to wait.
+      headers:
+        Retry-After:
+          schema: {type: integer}
       content:
         application/json:
           schema:

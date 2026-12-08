@@ -29,7 +29,7 @@ import app.models  # noqa: F401  (registers every table)
 from app.core.database import Base
 from app.core.dependencies import get_db
 from app.main import app
-
+from app.core.rate_limit import login_limiter
 
 def _adapt_metadata_for_sqlite() -> None:
     for table in Base.metadata.tables.values():
@@ -49,6 +49,10 @@ def _adapt_metadata_for_sqlite() -> None:
 _adapt_metadata_for_sqlite()
 _MSSQL = mssql.dialect()
 
+@pytest.fixture(autouse=True)
+def fresh_login_limit():
+    # Every test starts with no wrong passwords remembered.
+    login_limiter.reset()
 
 @pytest.fixture()
 def engine():

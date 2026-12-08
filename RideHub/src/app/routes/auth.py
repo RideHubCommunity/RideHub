@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Response, status
+from fastapi import APIRouter, Cookie, Request, Response, status
 
 from app.core.auth import REFRESH_COOKIE, REFRESH_COOKIE_PATH
 from app.core.dependencies import Auth, CurrentUser, DbSession
@@ -57,10 +57,12 @@ def register(body: RegisterRequest, db: DbSession):
 @auth_router.post(
     "/login",
     response_model=TokenResponse,
-    responses=errors(401),
+    responses=errors(401, 429),
 )
-def login(body: LoginRequest, db: DbSession, response: Response):
-    tokens, refresh_token = auth_service.login(db, body)
+def login(body: LoginRequest, db: DbSession, request: Request, response: Response):
+    # The visitor's address. Behind Caddy, uvicorn reads it from X-Forwarded-For.
+    client_ip = request.client.host if request.client else "unknown"
+    tokens, refresh_token = auth_service.login(db, body, client_ip)
     _set_refresh_cookie(response, refresh_token)
     return tokens
 
