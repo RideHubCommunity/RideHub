@@ -44,6 +44,9 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       EMAIL_FROM: ${EMAIL_FROM:-RideHub <no-reply@ridehub.test>}
       FRONTEND_URL: https://localhost:8443
+      # Trust the visitor address that Caddy passes on (X-Forwarded-For), so the
+      # login limit counts per visitor instead of seeing every request come from Caddy.
+      FORWARDED_ALLOW_IPS: "*"
     ports:
       # Only needed for the API docs at http://localhost:8000/docs (this computer only).
       - "127.0.0.1:8000:8000"

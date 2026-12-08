@@ -212,6 +212,29 @@ describe("LoginPage", () => {
     ).toBeEnabled()
   })
 
+  it("shows the waiting message after too many failed attempts", async () => {
+    login.mockRejectedValue({
+      response: {
+        status: 429,
+        data: {
+          detail: "Too many failed login attempts. Try again in 15 minutes.",
+        },
+      },
+    })
+
+    renderLogin()
+
+    const interaction = await enterCredentials()
+
+    await interaction.click(
+      screen.getByRole("button", { name: /log in/i })
+    )
+
+    expect(
+      await screen.findByRole("alert")
+    ).toHaveTextContent("Too many failed login attempts. Try again in 15 minutes.")
+  })
+
   it("displays an error when the server is unavailable", async () => {
     login.mockRejectedValue(new Error("Network error"))
 

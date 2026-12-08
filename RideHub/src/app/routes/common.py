@@ -27,6 +27,7 @@ def errors(*codes: int) -> dict:
         403: "Role or ownership does not allow this action",
         404: "Resource not found",
         409: "Conflicts with existing data or state",
+        429: "Too many failed attempts, try again later",
     }
     return {
         code: {"model": ErrorResponse, "description": text[code]}

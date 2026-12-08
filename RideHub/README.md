@@ -84,6 +84,10 @@ ends that login. Only a SHA-256 hash of each refresh token is stored, in
 (stored in `revoked_tokens` until it would expire) and the refresh tokens of
 that login.
 
+Login is limited: after 5 wrong passwords for the same email from the same address
+within 15 minutes, `POST /api/auth/login` answers 429 with a `Retry-After` header
+(see `app/core/rate_limit.py`).
+
 ## Roles
 
 | Dependency | Who | Used by |

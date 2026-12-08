@@ -1,3 +1,5 @@
+import math
+
 from datetime import timedelta
 from uuid import uuid4
 
@@ -13,6 +15,7 @@ from app.core.auth import (
     verify_password,
 )
 from app.core.dependencies import AuthContext
+from app.core.rate_limit import login_limiter
 from app.core.settings import settings
 from app.models.mechanic import MechanicShop
 from app.models.profile import RiderProfile
@@ -88,7 +91,33 @@ def _issue_tokens(db: Session, user: User, family_id: str) -> tuple[TokenRespons
     return tokens, refresh_token
 
 
-def login(db: Session, body: LoginRequest) -> tuple[TokenResponse, str]:
+def login(db: Session, body: LoginRequest, client_ip: str) -> tuple[TokenResponse, str]:
+    # Wrong passwords are counted per email and per computer (app.core.rate_limit).
+    limit_key = f"{body.email}|{client_ip}"
+    wait = login_limiter.seconds_blocked(limit_key)
+    if wait:
+        minutes = math.ceil(wait / 60)
+        raise HTTPException(
+            status_code=429,
+            detail=f"Too many failed login attempts. Try again in {minutes} minute{'' if minutes == 1 else 's'}.",
+            headers={"Retry-After": str(wait)},
+        )
+
+    user = find_user_by_email(db, body.email)
+
+    if not verify_password(body.password, user.password_hash if user else None):
+        login_limiter.add_failure(limit_key)
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    login_limiter.clear(limit_key)
+
+    # Remove refresh tokens that have expired anyway. Each login starts a new family.
+    db.execute(delete(RefreshToken).where(RefreshToken.expires_at < utcnow()))
+    return _issue_tokens(db, user, family_id=uuid4().hex)
     user = find_user_by_email(db, body.email)
 
     if not verify_password(body.password, user.password_hash if user else None):

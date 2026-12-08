@@ -19,6 +19,7 @@ All demo accounts use the password `Password123!`
 - After a refresh, you are still logged in. After logging out, you are back on the landing page.
 - After logging in, DevTools (Application, then Cookies) shows the `ridehub_refresh` cookie as HttpOnly, Secure and SameSite Strict. If you change the `ridehub_token` value in Local Storage and open another page, the Network tab shows a refresh with status 200, the page still loads, and the token has a new value.
 - In Settings, you can change the display name, the email and the password. Deleting an account works too, but only try it with an account you created for testing.
+- Logging in 6 times with a made-up email such as nobody@ridehub.test and any password shows "Too many failed login attempts. Try again in 15 minutes." on the 6th try. Use a made-up email so the demo accounts stay usable. Restarting Docker clears the count.
 
 ## Email notifications (Mailpit at http://localhost:8025)
 
@@ -83,7 +84,7 @@ of the running backend and database.
 
 | Functional area | Tests |
 |---|---:|
-| Utilities and authentication | 115 |
+| Utilities and authentication | 116 |
 | Next.js navigation helper | 16 |
 | Community | 80 |
 | Motorcycle garage | 99 |
@@ -93,7 +94,7 @@ of the running backend and database.
 | Marketplace | 358 |
 | Messaging | 235 |
 | Date, time, scheduling, shops and availability utilities | 200 |
-| **Total** | **1764** |
+| **Total** | **1765** |
 
 The tests cover:
 
@@ -272,11 +273,11 @@ Final regression results:
 | Test category | Passed | Failed |
 |---|---:|---:|
 | Vitest test suites | 60 | 0 |
-| Unit and component tests | 1764 | 0 |
+| Unit and component tests | 1765 | 0 |
 | Playwright - Chromium | 5 | 0 |
 | Playwright - Firefox | 5 | 0 |
 | Playwright - WebKit | 5 | 0 |
-| **Total individual test executions** | **1779** | **0** |
+| **Total individual test executions** | **1780** | **0** |
 
 All five automated E2E flows passed across all three
 configured browser engines in the final regression run.
@@ -327,7 +328,7 @@ established.
 
 ### Backend tests
 
-The backend has 53 pytest tests in RideHub/tests. They run the real FastAPI app against a temporary in-memory database, so SQL Server doesn't need to be running. In our last run all 53 passed and they cover 94% of the backend code.
+The backend has 58 pytest tests in RideHub/tests. They run the real FastAPI app against a temporary in-memory database, so SQL Server doesn't need to be running. In our last run all 58 passed and they cover 94% of the backend code.
 
 Run them in the RideHub backend folder, with uv:
 
