@@ -3,6 +3,9 @@
 # Stop:   Ctrl+C in the same terminal
 # The database password comes from the .env file in this folder (see .env.example).
 
+# The project name
+name: ridehub
+
 services:
   # SQL Server Express, from Microsoft's official image.
   db:
